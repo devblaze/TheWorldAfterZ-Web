@@ -12,6 +12,12 @@ RUN npm ci
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Optional; EasyDeploy may leave these empty, and .git is dockerignored.
+ARG GIT_SHA=
+ARG SOURCE_COMMIT=
+ARG COMMIT_SHA=
+ENV GIT_SHA=$GIT_SHA SOURCE_COMMIT=$SOURCE_COMMIT COMMIT_SHA=$COMMIT_SHA
+RUN node scripts/write-build-id.mjs
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npx prisma generate && npm run build
 
@@ -27,6 +33,7 @@ COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/prisma ./prisma
 COPY --from=build --chown=app:app /app/scripts ./scripts
+COPY --from=build --chown=app:app /app/.build-id.json ./.build-id.json
 USER app
 EXPOSE 3000
 CMD ["sh", "-c", "prisma migrate deploy && exec node server.js"]
