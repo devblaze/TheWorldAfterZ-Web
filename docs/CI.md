@@ -6,7 +6,7 @@ Never force-push `main`. Never squash-merge onto `main`. Do not change EasyDeplo
 
 ## Required GitHub Actions checks
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every pull request and every push to `main`. The job names below are the required status checks:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every pull request, every push to `main`, and `workflow_dispatch` (used by Auto-merge after a `GITHUB_TOKEN` merge). The job names below are the required status checks:
 
 | Check | Command |
 |---|---|
@@ -27,23 +27,24 @@ The existing Gitea workflow [`.gitea/workflows/ci.yml`](../.gitea/workflows/ci.y
 3. After Lead Developer or Web Developer has reviewed:
    - add the `automerge` label, **or**
    - submit an approving GitHub review (if CI later re-runs, or add the label if CI is already green).
-4. [`.github/workflows/automerge.yml`](../.github/workflows/automerge.yml) then enables GitHub native auto-merge with **rebase only**. If the head is already green and up to date, GitHub fast-forwards `main`. If `main` has moved, GitHub rebases and waits for the required checks on the new head.
+4. [`.github/workflows/automerge.yml`](../.github/workflows/automerge.yml) then enables GitHub native auto-merge with **rebase only**. If the head is already green and up to date, GitHub rebases (or fast-forwards) onto `main`. If `main` has moved, GitHub rebases and waits for the required checks on the new head.
+5. A merge performed with `GITHUB_TOKEN` does not start push-triggered workflows (GitHub's documented limitation; Lead: no extra GitHub App or PAT). After auto-merge is enabled, the same trusted job polls the PR for up to 20 minutes. Once it is merged, it `workflow_dispatch`es `ci.yml` and `prod-smoke.yml` on `main` (`prod-smoke` with `wait_for_deploy=true`). If the PR is still open or auto-merge is still pending at timeout, or if it is closed without merging, the job exits 0 with a notice and does not dispatch. Dispatch is skipped when a CI or prod-smoke run already exists for the merge commit, and automerge jobs for the same PR share a concurrency group so the two triggers do not both dispatch.
 
-Triggers are `workflow_run` (after `CI` succeeds on a non-`main` branch) and `pull_request_target` (`labeled`, `unlabeled`, `reopened`, `ready_for_review`). Both run the workflow file from the default branch, check out only that branch (`persist-credentials: false`), and run [`.github/scripts/automerge.sh`](../.github/scripts/automerge.sh) from that checkout — never from the PR. Forks are rejected. If you approve after CI is already green, add the `automerge` label (a review event alone does not re-run this workflow).
+Triggers are `workflow_run` (after `CI` succeeds on a non-`main` branch) and `pull_request_target` (`labeled`, `unlabeled`, `reopened`, `ready_for_review`). Both run the workflow file from the default branch, check out only that branch (`persist-credentials: false`), and run [`.github/scripts/automerge.sh`](../.github/scripts/automerge.sh) from that checkout — never from the PR. Forks are rejected. If you approve after CI is already green, add the `automerge` label (a review event alone does not re-run this workflow). The automerge job's token has `contents: write`, `pull-requests: write`, `checks: read`, and `actions: write` (the last is only for those dispatches).
 
 Do not squash. Do not force-push. If the head moves after the workflow starts, `--match-head-commit` refuses the merge and the workflow retries on the next event.
 
-The pipeline landed on `main` in [PR #20](https://github.com/devblaze/TheWorldAfterZ-Web/pull/20) (`eef908d4`). Subsequent website PRs can use the `automerge` label after review once the required checks are green. Do not put the `automerge` label on a PR that itself changes how merges or deploy checks work; Lead should merge those manually with rebase.
+The pipeline landed on `main` in [PR #20](https://github.com/devblaze/TheWorldAfterZ-Web/pull/20). Subsequent website PRs can use the `automerge` label after review once the required checks are green. A PR that itself changes `.github/workflows/automerge.yml` still runs the copy already on `main`, so its own merge will not exercise the new automerge behavior; verify the dispatch path with a tiny follow-up (for example a docs-only PR) through the label flow after this change is on `main`.
 
 ## Post-deploy prod smoke
 
 [`.github/workflows/prod-smoke.yml`](../.github/workflows/prod-smoke.yml) runs:
 
 - after every push to `main` (waits for EasyDeploy to roll out the new image, up to 15 minutes);
-- on `workflow_dispatch` (optional wait);
+- on `workflow_dispatch` (optional wait; Auto-merge dispatches this with `wait_for_deploy=true` after a `GITHUB_TOKEN` merge, because that merge push does not start push-triggered workflows);
 - twice a day on a schedule (checks current prod, no wait).
 
-Triggers are `push` to `main`, `schedule`, and `workflow_dispatch` only. Never add a `pull_request` trigger. Permissions are `contents: read`. No secrets are required.
+Triggers are `push` to `main`, `schedule`, and `workflow_dispatch` only. Never add a `pull_request` trigger. Permissions are `contents: read`. No secrets are required. A `workflow_dispatch` run pins `EXPECTED_SHA` and `COMMIT_TIME` to the checked-out `main` commit (the SHA passed as `--ref main`) so deploy-wait behaves like a push.
 
 ### Runner (Cloudflare blocks GitHub-hosted IPs)
 

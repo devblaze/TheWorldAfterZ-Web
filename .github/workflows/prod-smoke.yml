@@ -73,13 +73,23 @@ jobs:
           COMMIT_TIME: ${{ github.event.head_commit.timestamp || github.event.repository.pushed_at || github.run_started_at }}
           DEPLOY_TIMEOUT_MS: "900000"
           TZ: UTC
+          EVENT_NAME: ${{ github.event_name }}
+          WAIT_FOR_DEPLOY: ${{ github.event.inputs.wait_for_deploy }}
           # Soft-fail Cloudflare 403s only on GitHub-hosted runners (variable unset).
           SMOKE_SOFT_FAIL_CF_403: ${{ vars.SMOKE_RUNNER_LABELS == '' && '1' || '' }}
           # In-network runner: use the machine's Chrome instead of downloading browsers.
           PLAYWRIGHT_CHANNEL: ${{ vars.SMOKE_RUNNER_LABELS != '' && 'chrome' || '' }}
         run: |
+          # Event values arrive via env, never interpolated into this script.
+          # A workflow_dispatch on main should wait for deploy like a push, and
+          # pin EXPECTED_SHA / COMMIT_TIME to the checked-out main commit.
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            EXPECTED_SHA="$(git rev-parse HEAD)"
+            COMMIT_TIME="$(git show -s --format=%cI HEAD)"
+            export EXPECTED_SHA COMMIT_TIME
+          fi
           wait=()
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.wait_for_deploy }}" = "true" ]; then
+          if [ "$EVENT_NAME" = "push" ] || [ "$WAIT_FOR_DEPLOY" = "true" ]; then
             wait=(--wait-for-deploy)
           fi
           npm run smoke:prod -- "${wait[@]}"

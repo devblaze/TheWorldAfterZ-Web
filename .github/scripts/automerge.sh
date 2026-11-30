@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Enable GitHub rebase auto-merge when a PR is reviewed (approving review or
 # the `automerge` label) and the required CI checks are green on the exact head.
+# After auto-merge is enabled, poll until the PR is merged, then
+# workflow_dispatch CI and prod-smoke on main. GITHUB_TOKEN merge pushes do not
+# start those workflows; workflow_dispatch does.
 # Never force-pushes, never squashes, never merges a draft, a fork, or a PR whose head moved.
 # This script must only be run from a default-branch checkout, never from PR code.
 set -euo pipefail
@@ -8,6 +11,11 @@ set -euo pipefail
 REPO="${REPO:?}"
 REQUIRED_CHECKS="${REQUIRED_CHECKS:-lint typecheck unit build integration}"
 LABEL="${AUTOMERGE_LABEL:-automerge}"
+MERGE_WAIT_TIMEOUT_SEC="${MERGE_WAIT_TIMEOUT_SEC:-1200}"
+MERGE_WAIT_POLL_SEC="${MERGE_WAIT_POLL_SEC:-10}"
+DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
+CI_WORKFLOW="${CI_WORKFLOW:-ci.yml}"
+SMOKE_WORKFLOW="${SMOKE_WORKFLOW:-prod-smoke.yml}"
 
 if [[ -n "${PR_NUMBER:-}" && ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
   echo "error: PR_NUMBER is not a positive integer" >&2
@@ -21,6 +29,17 @@ if [[ -n "${HEAD_REPO:-}" && "$HEAD_REPO" != "$REPO" ]]; then
   echo "skip: fork PR ($HEAD_REPO != $REPO)"
   exit 0
 fi
+if [[ ! "$MERGE_WAIT_TIMEOUT_SEC" =~ ^[0-9]+$ || ! "$MERGE_WAIT_POLL_SEC" =~ ^[0-9]+$ ]]; then
+  echo "error: MERGE_WAIT_TIMEOUT_SEC and MERGE_WAIT_POLL_SEC must be integers" >&2
+  exit 1
+fi
+
+notice() {
+  echo "notice: $*"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf '%s\n' "$*" >> "$GITHUB_STEP_SUMMARY"
+  fi
+}
 
 pr_numbers() {
   if [[ -n "${PR_NUMBER:-}" ]]; then
@@ -99,6 +118,94 @@ has_trigger() {
   return 1
 }
 
+# True if a CI or prod-smoke run already exists for this merge commit (push or
+# a workflow_dispatch already sent by a sibling automerge job).
+has_workflow_run() {
+  local workflow_name="$1"
+  local sha="$2"
+  if [[ ! "$sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    echo "error: unexpected sha $sha" >&2
+    return 2
+  fi
+  local count
+  count="$(gh api "repos/$REPO/actions/runs?head_sha=${sha}&per_page=50" \
+    --jq --arg n "$workflow_name" '[.workflow_runs[] | select(.name == $n)] | length')"
+  [[ "${count:-0}" -gt 0 ]]
+}
+
+dispatch_workflow() {
+  local file="$1"
+  local name="$2"
+  local sha="$3"
+  shift 3
+  if has_workflow_run "$name" "$sha"; then
+    echo "skip dispatch $file: a $name run already exists for $sha"
+    return 0
+  fi
+  echo "dispatching $file on $DEFAULT_BRANCH for merge $sha"
+  gh workflow run "$file" -R "$REPO" --ref "$DEFAULT_BRANCH" "$@"
+}
+
+dispatch_post_merge() {
+  local pr="$1"
+  local merge_sha="$2"
+  if [[ ! "$merge_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    echo "error: merge commit SHA is not a 40-char hex commit" >&2
+    return 1
+  fi
+  echo "PR $pr merged as $merge_sha; dispatching CI and prod-smoke on $DEFAULT_BRANCH"
+  dispatch_workflow "$CI_WORKFLOW" "CI" "$merge_sha"
+  dispatch_workflow "$SMOKE_WORKFLOW" "prod-smoke" "$merge_sha" -f wait_for_deploy=true
+  # Let GitHub register the dispatched runs so a queued sibling automerge job
+  # for this PR sees them and does not dispatch twice.
+  sleep 5
+}
+
+# Poll until the PR is merged, then dispatch. Exit 0 with a notice if it stays
+# open / auto-merge-pending until timeout, or if it is closed without merging.
+wait_for_merge_and_dispatch() {
+  local pr="$1"
+  local deadline=$((SECONDS + MERGE_WAIT_TIMEOUT_SEC))
+  local first=1
+
+  while true; do
+    local view state merge_sha auto_method
+    view="$(gh pr view "$pr" -R "$REPO" --json state,mergeCommit,autoMergeRequest,url)"
+    state="$(jq -r '.state' <<<"$view")"
+    merge_sha="$(jq -r '.mergeCommit.oid // empty' <<<"$view")"
+    auto_method="$(jq -r '.autoMergeRequest.mergeMethod // empty' <<<"$view")"
+
+    if [[ "$state" == "MERGED" ]]; then
+      if [[ -z "$merge_sha" ]]; then
+        notice "PR $pr is merged but has no merge commit SHA yet; not dispatching"
+        return 0
+      fi
+      dispatch_post_merge "$pr" "$merge_sha"
+      return 0
+    fi
+
+    if [[ "$state" != "OPEN" ]]; then
+      notice "PR $pr was closed without merging; not dispatching CI or prod-smoke"
+      return 0
+    fi
+
+    if (( SECONDS >= deadline )); then
+      if [[ -n "$auto_method" ]]; then
+        notice "timed out after ${MERGE_WAIT_TIMEOUT_SEC}s waiting for PR $pr to merge (auto-merge still pending: $auto_method); not dispatching CI or prod-smoke"
+      else
+        notice "timed out after ${MERGE_WAIT_TIMEOUT_SEC}s waiting for PR $pr to merge (still open); not dispatching CI or prod-smoke"
+      fi
+      return 0
+    fi
+
+    if [[ $first -eq 1 ]]; then
+      echo "waiting up to ${MERGE_WAIT_TIMEOUT_SEC}s for PR $pr to merge (auto-merge=${auto_method:-none})"
+      first=0
+    fi
+    sleep "$MERGE_WAIT_POLL_SEC"
+  done
+}
+
 merge_one() {
   local pr="$1"
   if [[ ! "$pr" =~ ^[0-9]+$ ]]; then
@@ -106,8 +213,8 @@ merge_one() {
     return 1
   fi
   local view
-  view="$(gh pr view "$pr" -R "$REPO" --json number,isDraft,state,baseRefName,headRefOid,url,isCrossRepository,headRepositoryOwner)"
-  local state draft base sha url cross owner
+  view="$(gh pr view "$pr" -R "$REPO" --json number,isDraft,state,baseRefName,headRefOid,url,isCrossRepository,headRepositoryOwner,mergeCommit)"
+  local state draft base sha url cross owner merge_sha
   state="$(jq -r '.state' <<<"$view")"
   draft="$(jq -r '.isDraft' <<<"$view")"
   base="$(jq -r '.baseRefName' <<<"$view")"
@@ -115,9 +222,21 @@ merge_one() {
   url="$(jq -r '.url' <<<"$view")"
   cross="$(jq -r '.isCrossRepository' <<<"$view")"
   owner="$(jq -r '.headRepositoryOwner.login // ""' <<<"$view")"
+  merge_sha="$(jq -r '.mergeCommit.oid // empty' <<<"$view")"
 
   if [[ "$cross" == "true" ]]; then
     echo "skip $url: fork PR (isCrossRepository, head owner $owner)"
+    return 0
+  fi
+  # If this run did not enable auto-merge but the PR is already merged (a
+  # sibling job, or a previous attempt), still dispatch if no runs exist yet.
+  if [[ "$state" == "MERGED" ]]; then
+    if [[ -n "$merge_sha" ]]; then
+      echo "$url already merged as $merge_sha; checking whether CI and prod-smoke need a dispatch"
+      dispatch_post_merge "$pr" "$merge_sha"
+    else
+      notice "PR $pr is merged but has no merge commit SHA; not dispatching"
+    fi
     return 0
   fi
   if [[ "$state" != "OPEN" ]]; then
@@ -160,6 +279,7 @@ merge_one() {
   # --match-head-commit refuses to merge if the head moved.
   if gh pr merge "$pr" -R "$REPO" --auto --rebase --match-head-commit "$sha"; then
     echo "auto-merge enabled (or already merged) for $url"
+    wait_for_merge_and_dispatch "$pr"
   else
     echo "gh pr merge --auto failed for $url" >&2
     return 1
