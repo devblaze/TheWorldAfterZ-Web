@@ -22,16 +22,18 @@ The existing Gitea workflow [`.gitea/workflows/ci.yml`](../.gitea/workflows/ci.y
 
 ## How to merge (auto-merge)
 
-1. Open a ready (not draft) PR against `main`.
+1. Open a ready (not draft) PR against `main` from this repository (forks are never auto-merged).
 2. Wait until `lint`, `typecheck`, `unit`, `build`, and `integration` are green on that exact head SHA.
 3. After Lead Developer or Web Developer has reviewed:
    - add the `automerge` label, **or**
-   - submit an approving GitHub review.
+   - submit an approving GitHub review (if CI later re-runs, or add the label if CI is already green).
 4. [`.github/workflows/automerge.yml`](../.github/workflows/automerge.yml) then enables GitHub native auto-merge with **rebase only**. If the head is already green and up to date, GitHub fast-forwards `main`. If `main` has moved, GitHub rebases and waits for the required checks on the new head.
+
+Triggers are `workflow_run` (after `CI` succeeds on a non-`main` branch) and `pull_request_target` (`labeled`, `unlabeled`, `reopened`, `ready_for_review`). Both run the workflow file from the default branch, check out only that branch (`persist-credentials: false`), and run [`.github/scripts/automerge.sh`](../.github/scripts/automerge.sh) from that checkout — never from the PR. Forks are rejected. If you approve after CI is already green, add the `automerge` label (a review event alone does not re-run this workflow).
 
 Do not squash. Do not force-push. If the head moves after the workflow starts, `--match-head-commit` refuses the merge and the workflow retries on the next event.
 
-This first CI/CD PR should be merged **manually** (`gh pr merge --rebase --match-head-commit <sha>`) after review, because it introduces the pipeline and the required-check names. Do not put the `automerge` label on it.
+This first CI/CD PR should be merged **manually** (`gh pr merge --rebase --match-head-commit <sha>`) after review, because it introduces the pipeline and the required-check names. Do not put the `automerge` label on it. Until this PR is merged, `workflow_run` / `pull_request_target` still use whatever is on `main`, so the new Auto-merge workflow is not exercised on this PR.
 
 ## Post-deploy prod smoke
 
