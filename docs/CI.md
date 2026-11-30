@@ -36,6 +36,8 @@ Do not squash. Do not force-push. If the head moves after the workflow starts, `
 
 The pipeline landed on `main` in [PR #20](https://github.com/devblaze/TheWorldAfterZ-Web/pull/20). Subsequent website PRs can use the `automerge` label after review once the required checks are green. A PR that itself changes `.github/workflows/automerge.yml` still runs the copy already on `main`, so its own merge will not exercise the new automerge behavior; verify the dispatch path with a tiny follow-up (for example a docs-only PR) through the label flow after this change is on `main`.
 
+The post-merge workflow_dispatch path for CI and prod-smoke was verified on 30 November 2026 (Europe/Athens).
+
 ## Post-deploy prod smoke
 
 [`.github/workflows/prod-smoke.yml`](../.github/workflows/prod-smoke.yml) runs:
