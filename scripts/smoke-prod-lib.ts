@@ -66,7 +66,7 @@ export function formatProbeLine(probe: HttpProbe): string {
 
 export function parseSoftFailFlag(
   argv: string[] = process.argv,
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): boolean {
   if (argv.includes("--soft-fail-cloudflare-403")) return true;
   const value = (env.SMOKE_SOFT_FAIL_CF_403 ?? "").trim().toLowerCase();
