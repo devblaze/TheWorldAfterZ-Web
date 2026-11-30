@@ -1,5 +1,15 @@
 # Post-deploy production smoke. EasyDeploy auto-deploys main; this workflow
 # waits for the new build to appear, then checks the live site.
+#
+# GitHub-hosted IPs are blocked by Cloudflare (HTTP 403). When ready, register a
+# self-hosted runner for this repo with the dedicated label `twaz-smoke` (not a
+# generic self-hosted runner) and set the repo variable:
+#
+#   SMOKE_RUNNER_LABELS=["self-hosted","twaz-smoke"]
+#
+# Until that variable is set, scheduled runs skip with a notice, and push /
+# workflow_dispatch runs on ubuntu-latest soft-succeed if every response is a
+# Cloudflare 403. Never add a pull_request trigger: this repo is public.
 name: prod-smoke
 
 on:
@@ -25,23 +35,48 @@ permissions:
 jobs:
   smoke:
     name: prod-smoke
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SMOKE_RUNNER_LABELS && fromJSON(vars.SMOKE_RUNNER_LABELS) || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
+      - name: Skip scheduled smoke without an in-network runner
+        id: skip
+        if: github.event_name == 'schedule' && vars.SMOKE_RUNNER_LABELS == ''
+        run: |
+          notice='prod-smoke skipped: no in-network runner; GitHub-hosted IPs are blocked by Cloudflare'
+          echo "$notice"
+          {
+            echo "## prod-smoke skipped"
+            echo "$notice"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v4
+        if: steps.skip.outcome != 'success'
+
       - uses: actions/setup-node@v4
+        if: steps.skip.outcome != 'success'
         with:
           node-version: 24
           cache: npm
+
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+        if: steps.skip.outcome != 'success'
+
+      - name: Install Playwright Chromium
+        if: steps.skip.outcome != 'success' && vars.SMOKE_RUNNER_LABELS == ''
+        run: npx playwright install --with-deps chromium
+
       - name: Run production smoke
+        if: steps.skip.outcome != 'success'
         env:
           PROD_URL: https://theworldafterz.ncatechsolutions.org
           EXPECTED_SHA: ${{ github.sha }}
           COMMIT_TIME: ${{ github.event.head_commit.timestamp || github.event.repository.pushed_at || github.run_started_at }}
           DEPLOY_TIMEOUT_MS: "900000"
           TZ: UTC
+          # Soft-fail Cloudflare 403s only on GitHub-hosted runners (variable unset).
+          SMOKE_SOFT_FAIL_CF_403: ${{ vars.SMOKE_RUNNER_LABELS == '' && '1' || '' }}
+          # In-network runner: use the machine's Chrome instead of downloading browsers.
+          PLAYWRIGHT_CHANNEL: ${{ vars.SMOKE_RUNNER_LABELS != '' && 'chrome' || '' }}
         run: |
           wait=()
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.wait_for_deploy }}" = "true" ]; then

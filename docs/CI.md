@@ -33,7 +33,7 @@ Triggers are `workflow_run` (after `CI` succeeds on a non-`main` branch) and `pu
 
 Do not squash. Do not force-push. If the head moves after the workflow starts, `--match-head-commit` refuses the merge and the workflow retries on the next event.
 
-This first CI/CD PR should be merged **manually** (`gh pr merge --rebase --match-head-commit <sha>`) after review, because it introduces the pipeline and the required-check names. Do not put the `automerge` label on it. Until this PR is merged, `workflow_run` / `pull_request_target` still use whatever is on `main`, so the new Auto-merge workflow is not exercised on this PR.
+The pipeline landed on `main` in [PR #20](https://github.com/devblaze/TheWorldAfterZ-Web/pull/20) (`eef908d4`). Subsequent website PRs can use the `automerge` label after review once the required checks are green. Do not put the `automerge` label on a PR that itself changes how merges or deploy checks work; Lead should merge those manually with rebase.
 
 ## Post-deploy prod smoke
 
@@ -42,6 +42,49 @@ This first CI/CD PR should be merged **manually** (`gh pr merge --rebase --match
 - after every push to `main` (waits for EasyDeploy to roll out the new image, up to 15 minutes);
 - on `workflow_dispatch` (optional wait);
 - twice a day on a schedule (checks current prod, no wait).
+
+Triggers are `push` to `main`, `schedule`, and `workflow_dispatch` only. Never add a `pull_request` trigger. Permissions are `contents: read`. No secrets are required.
+
+### Runner (Cloudflare blocks GitHub-hosted IPs)
+
+Cloudflare returns HTTP 403 to GitHub Actions IPs, so a useful smoke has to run from a machine in Nick's network. The job uses:
+
+```yaml
+runs-on: ${{ vars.SMOKE_RUNNER_LABELS && fromJSON(vars.SMOKE_RUNNER_LABELS) || 'ubuntu-latest' }}
+```
+
+Until `SMOKE_RUNNER_LABELS` is set, the workflow stays on `ubuntu-latest`:
+
+- scheduled runs skip and write a job summary: `prod-smoke skipped: no in-network runner; GitHub-hosted IPs are blocked by Cloudflare`;
+- push-to-`main` and `workflow_dispatch` still run the script with `SMOKE_SOFT_FAIL_CF_403=1`. If every recorded HTTP response is 403 with a `cf-ray` header or `server: cloudflare`, the job warns, writes a summary, and exits 0. Any other failure (timeouts, non-403 errors, CSP errors once the site is reachable) still fails the job.
+
+Do not change Cloudflare rules without Nick's OK. Lead: there will be no runner on the MSI.
+
+To enable in-network smoke:
+
+1. On a machine in Nick's network **other than the MSI**, install Node 24 and Google Chrome (or Playwright Chromium).
+2. Register a GitHub self-hosted runner **for this repository only** (`devblaze/TheWorldAfterZ-Web` → Settings → Actions → Runners → New self-hosted runner). Add the dedicated label `twaz-smoke` so the job never lands on a generic `self-hosted` runner. Typical Linux commands (get the current package URL and a short-lived registration token from that Settings page; never commit or paste the token):
+
+   ```bash
+   mkdir ~/actions-runner && cd ~/actions-runner
+   # download and extract the runner package shown on the Settings page, then:
+   ./config.sh --url https://github.com/devblaze/TheWorldAfterZ-Web --labels twaz-smoke --name twaz-smoke-<host>
+   ./run.sh
+   ```
+
+3. Set the repository Actions variable `SMOKE_RUNNER_LABELS` to exactly:
+
+   ```text
+   ["self-hosted","twaz-smoke"]
+   ```
+
+   For example: `gh variable set SMOKE_RUNNER_LABELS --repo devblaze/TheWorldAfterZ-Web --body '["self-hosted","twaz-smoke"]'`.
+
+Once the variable is set, the job runs on that runner, uses the machine's Chrome (`PLAYWRIGHT_CHANNEL=chrome`), and treats 403s as real failures.
+
+This repository is **public**. A pull request could add a workflow with `runs-on: [self-hosted, twaz-smoke]` and run untrusted code on the runner machine. Before registering a runner, set Settings → Actions → Fork pull request workflows to **Require approval for all outside collaborators**. Keep targeting the `twaz-smoke` label to `push` / `schedule` / `workflow_dispatch` workflows only.
+
+### Running the script locally
 
 The script is [scripts/smoke-prod.ts](../scripts/smoke-prod.ts) and can be run locally:
 
@@ -52,7 +95,11 @@ npm run smoke:prod -- --wait-for-deploy
 # optional: --url http://localhost:3000 --skip-browser
 # If the Playwright browser cache cannot be installed, use the system Chrome:
 # PLAYWRIGHT_CHROME_PATH=/usr/bin/google-chrome npm run smoke:prod
+# Exercise the GitHub-hosted 403 soft-pass locally:
+# npm run smoke:prod -- --soft-fail-cloudflare-403
 ```
+
+Cloudflare 403 classification lives in [scripts/smoke-prod-lib.ts](../scripts/smoke-prod-lib.ts) and is covered by `tests/smoke-prod-lib.test.ts` (`npm test`).
 
 It checks that `/` returns 200, that every `/screens/*.webp` path in `src/content/screens.ts` returns 200 `image/webp`, and that headless Chrome can load `/`, `/login`, and `/register` with zero CSP console errors, no failed requests or page errors, and every `<img>` decoded. `/favicon.ico` is ignored (the repo has no favicon).
 
