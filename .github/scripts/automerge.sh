@@ -120,17 +120,33 @@ has_trigger() {
 
 # True if a CI or prod-smoke run already exists for this merge commit (push or
 # a workflow_dispatch already sent by a sibling automerge job).
+# Returns 0 if a run exists, 1 if none exist, 2 if the lookup failed.
+# gh api --jq does not accept jq's --arg, so this pipes to jq instead.
 has_workflow_run() {
   local workflow_name="$1"
   local sha="$2"
   if [[ ! "$sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
-    echo "error: unexpected sha $sha" >&2
+    echo "warning: cannot look up $workflow_name runs: unexpected sha $sha" >&2
     return 2
   fi
-  local count
-  count="$(gh api "repos/$REPO/actions/runs?head_sha=${sha}&per_page=50" \
-    --jq --arg n "$workflow_name" '[.workflow_runs[] | select(.name == $n)] | length')"
-  [[ "${count:-0}" -gt 0 ]]
+  local raw status count
+  set +e
+  raw="$(gh api "repos/$REPO/actions/runs?head_sha=${sha}&per_page=50")"
+  status=$?
+  set -e
+  if [[ $status -ne 0 ]]; then
+    echo "warning: failed to list $workflow_name runs for $sha (gh api exit $status); will dispatch anyway" >&2
+    return 2
+  fi
+  set +e
+  count="$(jq --arg n "$workflow_name" '[.workflow_runs[] | select(.name == $n)] | length' <<<"$raw")"
+  status=$?
+  set -e
+  if [[ $status -ne 0 || ! "$count" =~ ^[0-9]+$ ]]; then
+    echo "warning: unexpected run count for $workflow_name on $sha (jq exit $status, count=${count:-empty}); will dispatch anyway" >&2
+    return 2
+  fi
+  [[ "$count" -gt 0 ]]
 }
 
 dispatch_workflow() {
@@ -138,12 +154,24 @@ dispatch_workflow() {
   local name="$2"
   local sha="$3"
   shift 3
-  if has_workflow_run "$name" "$sha"; then
+  local lookup=0
+  set +e
+  has_workflow_run "$name" "$sha"
+  lookup=$?
+  set -e
+  if [[ $lookup -eq 0 ]]; then
     echo "skip dispatch $file: a $name run already exists for $sha"
     return 0
   fi
+  if [[ $lookup -ne 1 ]]; then
+    echo "warning: run lookup for $name on $sha failed (exit $lookup); dispatching anyway"
+  fi
   echo "dispatching $file on $DEFAULT_BRANCH for merge $sha"
-  gh workflow run "$file" -R "$REPO" --ref "$DEFAULT_BRANCH" "$@"
+  if ! gh workflow run "$file" -R "$REPO" --ref "$DEFAULT_BRANCH" "$@"; then
+    echo "error: failed to dispatch $file for $sha" >&2
+    return 1
+  fi
+  return 0
 }
 
 dispatch_post_merge() {
@@ -154,11 +182,15 @@ dispatch_post_merge() {
     return 1
   fi
   echo "PR $pr merged as $merge_sha; dispatching CI and prod-smoke on $DEFAULT_BRANCH"
-  dispatch_workflow "$CI_WORKFLOW" "CI" "$merge_sha"
-  dispatch_workflow "$SMOKE_WORKFLOW" "prod-smoke" "$merge_sha" -f wait_for_deploy=true
+  # Always attempt both dispatches; a lookup or dispatch failure on one must
+  # not skip the other.
+  local rc=0
+  dispatch_workflow "$CI_WORKFLOW" "CI" "$merge_sha" || rc=1
+  dispatch_workflow "$SMOKE_WORKFLOW" "prod-smoke" "$merge_sha" -f wait_for_deploy=true || rc=1
   # Let GitHub register the dispatched runs so a queued sibling automerge job
   # for this PR sees them and does not dispatch twice.
   sleep 5
+  return "$rc"
 }
 
 # Poll until the PR is merged, then dispatch. Exit 0 with a notice if it stays
