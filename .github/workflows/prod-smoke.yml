@@ -1,0 +1,50 @@
+# Post-deploy production smoke. EasyDeploy auto-deploys main; this workflow
+# waits for the new build to appear, then checks the live site.
+name: prod-smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      wait_for_deploy:
+        description: Wait for a new EasyDeploy build before checking
+        type: boolean
+        default: false
+  schedule:
+    # Periodic health check of current prod (does not wait for a new deploy).
+    - cron: "17 6,18 * * *"
+
+concurrency:
+  group: prod-smoke
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: prod-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run production smoke
+        env:
+          PROD_URL: https://theworldafterz.ncatechsolutions.org
+          EXPECTED_SHA: ${{ github.sha }}
+          COMMIT_TIME: ${{ github.event.head_commit.timestamp || github.event.repository.pushed_at || github.run_started_at }}
+          DEPLOY_TIMEOUT_MS: "900000"
+          TZ: UTC
+        run: |
+          wait=()
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.wait_for_deploy }}" = "true" ]; then
+            wait=(--wait-for-deploy)
+          fi
+          npm run smoke:prod -- "${wait[@]}"

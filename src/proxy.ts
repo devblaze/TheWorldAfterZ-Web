@@ -17,7 +17,7 @@ const LAUNCHER_ADMIN_SERVER = /^\/api\/launcher\/admin\/servers\/[a-z0-9]{1,64}$
 const csrfExempt = (pathname: string) =>
   LAUNCHER_CSRF_EXEMPT.has(pathname) || LAUNCHER_ADMIN_SERVER.test(pathname) || pathname.startsWith("/api/servers/");
 const noStorePath = (pathname: string) =>
-  pathname === "/launcher/authorize" || pathname.startsWith("/api/launcher/") || pathname.startsWith("/api/servers/") || pathname.startsWith("/api/bug-reports");
+  pathname === "/launcher/authorize" || pathname === "/api/version" || pathname.startsWith("/api/launcher/") || pathname.startsWith("/api/servers/") || pathname.startsWith("/api/bug-reports");
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

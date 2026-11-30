@@ -13,7 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
     "test:integration": "vitest run -c vitest.integration.config.mts",
-    "bug-reports:sweep": "node scripts/bug-reports-sweep.mjs"
+    "bug-reports:sweep": "node scripts/bug-reports-sweep.mjs",
+    "smoke:prod": "tsx scripts/smoke-prod.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -33,8 +34,10 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "playwright": "^1.65.1",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.0"
   },

@@ -12,3 +12,6 @@ next-env.d.ts
 # env files: never commit, except the placeholder template
 .env*
 !.env.example
+
+# Written at image/build time for /api/version; do not commit local copies.
+.build-id.json

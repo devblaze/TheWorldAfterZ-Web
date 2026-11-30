@@ -1,6 +1,6 @@
 # TheWorldAfterZ player website
 
-[![CI](https://git.ncatechsolutions.org/nickanton/TheWorldAfterZ-Web/actions/workflows/ci.yml/badge.svg?branch=main)](https://git.ncatechsolutions.org/nickanton/TheWorldAfterZ-Web/actions?workflow=ci.yml)
+[![CI](https://github.com/devblaze/TheWorldAfterZ-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/devblaze/TheWorldAfterZ-Web/actions/workflows/ci.yml)
 
 Next.js (App Router, TypeScript) + Auth.js v5 (credentials, JWT sessions) + PostgreSQL/Prisma.
 Players register, verify their email, redeem an access key and download the launcher. Admins mint and revoke keys.
@@ -24,14 +24,17 @@ Checks: `npm run build`, `npx tsc --noEmit`, `npm run lint`, `npx prisma validat
 
 ## CI
 
-[`.gitea/workflows/ci.yml`](.gitea/workflows/ci.yml) runs on every push and pull request to `main`, in a `node:22` container
-with a `postgres:16` service: `npm ci`, `prisma generate`, `prisma validate`, lint, `tsc --noEmit`, unit tests,
-`prisma migrate deploy`, integration tests, `next build`. All env values in the workflow are dummies.
+GitHub Actions (required checks on `main`) is documented in [docs/CI.md](docs/CI.md): separate
+`lint`, `typecheck`, `unit`, `build`, and `integration` jobs, rebase auto-merge after review, and a
+post-deploy prod smoke. All env values in the workflows are dummies.
+
+The Gitea workflow [`.gitea/workflows/ci.yml`](.gitea/workflows/ci.yml) still runs the same steps as a
+single job on the Gitea mirror; it is not the required gate.
 
 Integration tests (`tests/integration/`, `npm run test:integration`) drive the real route handlers against the
 database at `DATABASE_URL`, so point it at a throwaway, migrated database. They need the same env as CI
 (`AUTH_SECRET`, `AUTH_URL`, `DOWNLOAD_SIGNING_SECRET`, `LAUNCHER_DIR=./deploy/launcher-example`, `SMTP_HOST` empty).
-Unit tests (`npm test`) need no database.
+Unit tests (`npm test`) need no database. Prod smoke: `npx playwright install chromium && npm run smoke:prod`.
 
 ## Environment variables
 
