@@ -14,11 +14,31 @@
  * checks. SHA is often "unknown" because EasyDeploy does not pass a Git build
  * arg and `.git` is dockerignored; `builtAt` still changes on every image build.
  *
- * Env: PROD_URL, EXPECTED_SHA, COMMIT_TIME, DEPLOY_TIMEOUT_MS, POLL_MS
+ * GitHub-hosted runners are blocked by Cloudflare (HTTP 403 with cf-ray /
+ * server: cloudflare). Pass --soft-fail-cloudflare-403 or
+ * SMOKE_SOFT_FAIL_CF_403=1 so that if every recorded response is a Cloudflare
+ * 403 the script warns, writes a job summary, and exits 0. Any other failure
+ * (non-403 errors, mixed results, CSP errors once the site is reachable) still
+ * fails. The script is safe to run locally:
+ *
+ *   PLAYWRIGHT_CHROME_PATH=/usr/bin/google-chrome npm run smoke:prod
+ *
+ * Env: PROD_URL, EXPECTED_SHA, COMMIT_TIME, DEPLOY_TIMEOUT_MS, POLL_MS,
+ *      SMOKE_SOFT_FAIL_CF_403, PLAYWRIGHT_CHROME_PATH, PLAYWRIGHT_CHANNEL,
+ *      GITHUB_STEP_SUMMARY
  */
+import { appendFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { chromium, type Page } from "playwright";
 import { screens } from "../src/content/screens";
+import {
+  allProbesAreCloudflare403,
+  CF_403_SOFT_FAIL_NOTICE,
+  formatProbeLine,
+  parseSoftFailFlag,
+  probeFromResponse,
+  type HttpProbe,
+} from "./smoke-prod-lib";
 
 const DEFAULT_URL = "https://theworldafterz.ncatechsolutions.org";
 const PATHS = ["/", "/login", "/register"] as const;
@@ -32,6 +52,7 @@ type Args = {
   expectedSha: string | null;
   commitTime: Date | null;
   skipBrowser: boolean;
+  softFailCf403: boolean;
 };
 
 type Version = { sha: string | null; builtAt: string | null; status: number };
@@ -41,6 +62,9 @@ type Snapshot = {
   assets: string[];
   homeStatus: number;
 };
+
+const probes: HttpProbe[] = [];
+let softFailCf403 = false;
 
 function argValue(flag: string): string | null {
   const i = process.argv.indexOf(flag);
@@ -62,10 +86,41 @@ function parseArgs(): Args {
     expectedSha: sha ? sha.trim() : null,
     commitTime: rawTime ? new Date(rawTime) : null,
     skipBrowser: process.argv.includes("--skip-browser"),
+    softFailCf403: parseSoftFailFlag(),
   };
 }
 
+function softPass(detail: string): never {
+  console.warn(`WARN: ${CF_403_SOFT_FAIL_NOTICE}`);
+  if (detail) console.warn(detail);
+  for (const probe of probes) {
+    console.warn(`  ${formatProbeLine(probe)}`);
+  }
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) {
+    const lines = [
+      "## prod-smoke: Cloudflare 403 (warning, job succeeded)",
+      "",
+      CF_403_SOFT_FAIL_NOTICE,
+      "",
+      detail,
+      "",
+      ...probes.map((probe) => `- \`${formatProbeLine(probe)}\``),
+      "",
+    ];
+    appendFileSync(summary, `${lines.join("\n")}\n`);
+  }
+  process.exit(0);
+}
+
+function maybeSoftPass(detail: string): void {
+  if (softFailCf403 && allProbesAreCloudflare403(probes)) {
+    softPass(detail);
+  }
+}
+
 function fail(message: string): never {
+  maybeSoftPass(message);
   console.error(`FAIL: ${message}`);
   process.exit(1);
 }
@@ -103,9 +158,20 @@ function isIgnored(url: string, origin: string): boolean {
   }
 }
 
+async function probedFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    const res = await fetch(url, init);
+    probes.push(probeFromResponse(url, res.status, res.headers));
+    return res;
+  } catch (err) {
+    probes.push({ url, status: 0, cfRay: null, server: null });
+    throw err;
+  }
+}
+
 async function fetchVersion(base: string): Promise<Version> {
   try {
-    const res = await fetch(`${base}/api/version`, { redirect: "manual", headers: { accept: "application/json" } });
+    const res = await probedFetch(`${base}/api/version`, { redirect: "manual", headers: { accept: "application/json" } });
     if (res.status !== 200) return { sha: null, builtAt: null, status: res.status };
     const body = (await res.json()) as { sha?: string | null; builtAt?: string | null };
     return {
@@ -121,7 +187,7 @@ async function fetchVersion(base: string): Promise<Version> {
 async function snapshot(base: string): Promise<Snapshot> {
   const [version, home] = await Promise.all([
     fetchVersion(base),
-    fetch(base, { redirect: "manual", headers: { accept: "text/html" } }),
+    probedFetch(base, { redirect: "manual", headers: { accept: "text/html" } }),
   ]);
   const html = home.status === 200 ? await home.text() : "";
   const assets = [...html.matchAll(/\/_next\/static\/[^"' )\s]+/g)].map((m) => m[0]!).sort();
@@ -181,6 +247,7 @@ async function waitForDeploy(args: Args): Promise<void> {
   log(`waiting for prod deploy at ${args.url} (timeout ${args.timeoutMs}ms)`);
   const initial = await snapshot(args.url);
   log(`initial: ${describeSnap(initial)}`);
+  maybeSoftPass(`stopped waiting after ${probes.length} Cloudflare 403 response(s); not polling for a deploy`);
   if (deployDetected(initial, initial, args, startedAt) && args.expectedSha && shaMatches(args.expectedSha, initial.version.sha)) {
     log("deploy already visible (SHA match)");
     return;
@@ -191,10 +258,12 @@ async function waitForDeploy(args: Args): Promise<void> {
     await new Promise((r) => setTimeout(r, args.pollMs));
     last = await snapshot(args.url);
     log(`poll: ${describeSnap(last)}`);
+    maybeSoftPass(`stopped waiting after ${probes.length} Cloudflare 403 response(s); not polling for a deploy`);
     if (deployDetected(initial, last, args, startedAt)) {
       await new Promise((r) => setTimeout(r, Math.min(10_000, args.pollMs)));
       const stable = await snapshot(args.url);
       log(`stable: ${describeSnap(stable)}`);
+      maybeSoftPass(`stopped waiting after ${probes.length} Cloudflare 403 response(s); not polling for a deploy`);
       if (stable.homeStatus !== 200) {
         log("deploy probe saw a non-200 homepage; continuing to poll");
         continue;
@@ -214,15 +283,28 @@ async function waitForDeploy(args: Args): Promise<void> {
 }
 
 async function checkHomeAndImages(base: string): Promise<void> {
-  const home = await fetch(base, { redirect: "manual", headers: { accept: "text/html" } });
-  if (home.status !== 200) fail(`GET / returned ${home.status}`);
+  const home = await probedFetch(base, { redirect: "manual", headers: { accept: "text/html" } });
+  if (home.status !== 200) {
+    // If GitHub-hosted IPs are blocked, confirm every gallery path is also a
+    // Cloudflare 403 before soft-passing; any other status still fails.
+    if (softFailCf403 && allProbesAreCloudflare403(probes)) {
+      for (const path of screenPaths()) {
+        try {
+          await probedFetch(`${base}${path}`, { redirect: "manual" });
+        } catch {
+          /* status 0 already recorded */
+        }
+      }
+    }
+    fail(`GET / returned ${home.status}`);
+  }
   const ctype = home.headers.get("content-type") || "";
   if (!ctype.includes("text/html")) fail(`GET / content-type was ${ctype || "(empty)"}, expected text/html`);
   log("GET / -> 200 text/html");
 
   const errors: string[] = [];
   for (const path of screenPaths()) {
-    const res = await fetch(`${base}${path}`, { redirect: "manual" });
+    const res = await probedFetch(`${base}${path}`, { redirect: "manual" });
     const type = res.headers.get("content-type") || "";
     if (res.status !== 200) {
       errors.push(`${path} -> ${res.status}`);
@@ -333,7 +415,8 @@ async function imageResults(page: Page): Promise<{ src: string; complete: boolea
 
 async function main() {
   const args = parseArgs();
-  log(`smoke target ${args.url}`);
+  softFailCf403 = args.softFailCf403;
+  log(`smoke target ${args.url}${args.softFailCf403 ? " (soft-fail Cloudflare 403 enabled)" : ""}`);
   if (args.waitForDeploy) await waitForDeploy(args);
   await checkHomeAndImages(args.url);
   if (!args.skipBrowser) await checkPages(args.url);
