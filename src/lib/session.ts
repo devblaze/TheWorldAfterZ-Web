@@ -64,6 +64,14 @@ export async function requireModerator() {
   return { user, standing };
 }
 
+/** For API routes: the signed-in owner (verified + role ADMIN + ADMIN_EMAILS + OWNER_EMAILS), or null. Recomputed from the DB and env on every call. */
+export async function ownerOrNull() {
+  const user = await currentUser();
+  if (!user) return null;
+  const standing = await loadStanding(prisma, user);
+  return standing.level === "owner" ? { user, standing } : null;
+}
+
 /** For API routes: signed-in user who may view bug reports (owner, or an admin with the bugReports power), or null. */
 export async function bugReportsAdminOrNull() {
   const user = await currentUser();

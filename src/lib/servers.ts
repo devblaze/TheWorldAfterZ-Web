@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { sha256 } from "./crypto";
+import { CAPABILITIES_MAX, CAPABILITY } from "./items/capabilities";
 
 export const SERVER_AUDIT = {
   created: "SERVER_CREATED",
@@ -64,6 +65,7 @@ export const SERVER_LIMITS = {
   commands: { prefix: "server-commands", limit: 30, windowMs: 60_000 },
   ack: { prefix: "server-ack", limit: 600, windowMs: 60_000 },
   banWrite: { prefix: "server-ban-write", limit: 30, windowMs: 60_000 },
+  items: { prefix: "server-items", limit: 30, windowMs: 60_000 },
 } as const;
 export const CHECK_MAX_IDS = 256;
 /** Admin-set capacity bounds (OfficialServer.adminMaxPlayers). Authoritative over the heartbeat-reported maxPlayers. */
@@ -189,6 +191,10 @@ export const Heartbeat = z.object({
   players: z.number().int().min(0).max(MAX_PLAYERS),
   maxPlayers: z.number().int().min(1).max(MAX_PLAYERS),
   playerAccountIds: playerAccountIds.optional(),
+  /** Item catalog version the server has loaded (GET /api/servers/{id}/items `version`). Optional: old servers omit it. */
+  items_version: z.number().int().min(0).max(2_147_483_647).optional(),
+  /** Feature flags the server supports (src/lib/items/capabilities.ts). Optional; stored sorted and unique. */
+  capabilities: z.array(z.string().regex(CAPABILITY)).max(CAPABILITIES_MAX).optional(),
 }).refine((b) => b.players <= b.maxPlayers);
 
 // Launcher-supplied build fields, shapes from the LAUNCHER freeze $defs (family, protocol, platform, stamp).

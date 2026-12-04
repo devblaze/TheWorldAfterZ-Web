@@ -49,8 +49,10 @@ Limits per server per 60 s: roster/bans/commands GET 30 each, ack 600, `POST /ba
 Versions are integers bumped in the same transaction as the change: `roster` (global), `bans` (global), `commands:<serverId>`. Heartbeat 200:
 
 ```json
-{ "ok": true, "checkedAt": "2026-11-16T10:00:00.000Z", "maxPlayers": 64, "rosterVersion": 3, "bansVersion": 7, "commandsVersion": 12 }
+{ "ok": true, "checkedAt": "2026-11-16T10:00:00.000Z", "maxPlayers": 64, "rosterVersion": 3, "bansVersion": 7, "commandsVersion": 12, "itemsVersion": 2 }
 ```
+
+`itemsVersion` is the latest published item catalog version (0 before the first publish); fetch `GET /api/servers/{id}/items` when it changes. The heartbeat body may also carry `items_version` (int) and `capabilities` (string array), both optional. See [items/CONTRACT.md](items/CONTRACT.md).
 
 ### GET /api/servers/{id}/admin-roster
 Verified accounts only: owner (once), env admins, game admins; sorted by `accountId`; all five in-game power keys always present (`teleport`, `godMode`, `spawnItems`, `kick`, `ban`). `bugReports` is omitted.

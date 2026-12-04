@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "admin:create": "node scripts/admin-create.mjs",
+    "items:seed": "tsx scripts/items-seed.mts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:deploy": "prisma migrate deploy",
