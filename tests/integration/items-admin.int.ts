@@ -75,7 +75,7 @@ beforeAll(async () => {
   site2 = await makeUser("site2", "ADMIN");
   player = await makeUser("player");
   actor = owner.id;
-  const r = await seedRoute.POST();
+  const r = await seedRoute.POST(req("/api/admin/items/seed", { confirm: "SEED" }));
   expect(r.status).toBe(200);
 });
 beforeEach(async () => {
@@ -103,7 +103,8 @@ const create = (as: string | null, body: unknown) => post(createRoute.POST, "/ap
 const update = (as: string | null, id: string, body: unknown) => post(updateRoute.POST, `/api/admin/items/${id}`, as, body, { id });
 const disable = (as: string | null, id: string) => post(disableRoute.POST, `/api/admin/items/${id}/disable`, as, undefined, { id });
 const enable = (as: string | null, id: string) => post(enableRoute.POST, `/api/admin/items/${id}/enable`, as, undefined, { id });
-const publish = (as: string | null, body: unknown = {}) => post(publishRoute.POST, "/api/admin/items/publish", as, body);
+const draftHash = () => prisma.$transaction(async (tx) => catalog.catalogHash(await catalog.draftPayload(tx)));
+const publish = async (as: string | null, body: Record<string, unknown> = {}) => post(publishRoute.POST, "/api/admin/items/publish", as, { expectedDraftHash: await draftHash(), ...body });
 const current = async (id: string) => {
   const r = await prisma.item.findUniqueOrThrow({ where: { id } });
   return { fields: catalog.fieldsOf(catalog.rowToItem(r)), rev: r.rev };

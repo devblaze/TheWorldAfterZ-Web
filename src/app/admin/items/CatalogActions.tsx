@@ -64,8 +64,9 @@ export function RollbackButton({ version, latest, summary }: { version: number; 
   async function rollback() {
     const typed = prompt(`Roll back to version ${version}? This publishes its content as a new version (${summary} against live v${latest}) and resets the draft to it. Type ${version} to confirm.`);
     if (typed?.trim() !== String(version)) return;
+    const confirmVersion = Number(typed.trim());
     setBusy(true); setError(""); setOk("");
-    const { res, data } = await post("/api/admin/items/rollback", { version, expectedLatest: latest, ...(note.trim() ? { note: note.trim() } : {}) });
+    const { res, data } = await post("/api/admin/items/rollback", { version, confirmVersion, expectedLatest: latest, ...(note.trim() ? { note: note.trim() } : {}) });
     setBusy(false);
     if (!res?.ok) return setError(res ? catalogMessage(res.status, data) : "Network error. Nothing changed.");
     setOk(`Rolled back: published version ${data.version} with the content of version ${data.restoredFrom}.`);
@@ -91,7 +92,7 @@ export function SeedButton({ itemCount }: { itemCount: number }) {
     const typed = prompt(`Import the game seed (${itemCount} items) and publish it as the first catalog version? Game servers switch from their baked items to it. Type SEED to confirm.`);
     if (typed?.trim() !== "SEED") return;
     setBusy(true); setError("");
-    const { res, data } = await post("/api/admin/items/seed");
+    const { res, data } = await post("/api/admin/items/seed", { confirm: typed.trim() });
     setBusy(false);
     if (!res?.ok) return setError(res ? catalogMessage(res.status, data) : "Network error. Nothing was imported.");
     router.refresh();

@@ -6,40 +6,42 @@
 # After auto-merge is enabled, this job polls the PR until it is merged, then
 # workflow_dispatches CI and prod-smoke on main (GITHUB_TOKEN can trigger those).
 #
+# Trigger: workflow_run only, after CI completes. pull_request_target is NOT used:
+# since 2 Dec 2026 GitHub fails it at startup in public repos that have no Actions
+# policy for it, and this repo must not depend on a repo setting. Adding or removing
+# the `automerge` label re-runs CI (ci.yml listens to `labeled`/`unlabeled`), and the
+# CI completion starts this workflow, which reads the label from the API.
+#
 # Pwn-request rule: never check out or execute files from the PR (including
-# forks). This workflow only runs from workflow_run and pull_request_target, so
-# GitHub uses the workflow file on the default branch. The copy in a PR is not
-# exercised until it is merged to main.
+# forks). workflow_run always uses the workflow file on the default branch, and the
+# job below checks out only the default branch. The copy in a PR is not exercised
+# until it is merged to main.
 name: Auto-merge
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-  pull_request_target:
-    types: [labeled, unlabeled, reopened, ready_for_review]
 
 permissions: {}
 
-# Keyed on PR number so a workflow_run and a pull_request_target for the same
-# PR share one queue (cancel-in-progress is false so a poll is not cancelled).
-# The script also skips dispatch if CI or prod-smoke already has a run on the
-# merge commit. run_id is a fallback when the event has no PR number.
+# Keyed on PR number so two CI completions for the same PR (for example a rerun
+# plus a label-triggered run) share one queue (cancel-in-progress is false so a
+# poll is not cancelled). The script also skips dispatch if CI or prod-smoke
+# already has a run on the merge commit. run_id is a fallback when the event has no PR number.
 concurrency:
-  group: automerge-${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  group: automerge-${{ github.repository }}-pr-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   automerge:
     # Same-repo PRs targeting main only. Forks never get a write token here.
     if: >
-      (github.event_name == 'pull_request_target' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.base.ref == 'main') ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch != github.event.repository.default_branch &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch != github.event.repository.default_branch &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -57,9 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
           REQUIRED_CHECKS: lint typecheck unit build integration
           AUTOMERGE_LABEL: automerge
           MERGE_WAIT_TIMEOUT_SEC: "1200"

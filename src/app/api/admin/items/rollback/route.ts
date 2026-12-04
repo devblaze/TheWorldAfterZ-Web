@@ -10,10 +10,12 @@ export const runtime = "nodejs";
 
 const Body = z.strictObject({
   version: z.number().int().min(1).max(2_147_483_647),
+  /** REQUIRED typed confirmation: must equal `version`, the version being rolled back to. */
+  confirmVersion: z.number().int().min(1).max(2_147_483_647),
   note: z.string().trim().max(ITEM_LIMITS.noteMax).optional(),
-  /** The live version the dialog showed; 409 version_changed if a publish happened since. */
-  expectedLatest: z.number().int().min(1).max(2_147_483_647).optional(),
-});
+  /** REQUIRED: the live version the dialog showed; 409 version_changed if a publish happened since. */
+  expectedLatest: z.number().int().min(1).max(2_147_483_647),
+}).refine((b) => b.confirmVersion === b.version, { path: ["confirmVersion"], message: "must equal version" });
 
 /** Owner only: publish the content of an older version as a new version and reset the draft to it. */
 export async function POST(req: Request) {
