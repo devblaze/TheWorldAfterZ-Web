@@ -20,7 +20,7 @@ export const ITEM_AUDIT = {
 } as const;
 
 export type CatalogFail =
-  | { ok: false; error: "not_found" | "conflict" | "stale" | "no_changes" | "empty_catalog" | "catalog_not_empty" | "incompatible_schema" | "catalog_full" }
+  | { ok: false; error: "not_found" | "conflict" | "stale" | "no_changes" | "empty_catalog" | "catalog_not_empty" | "incompatible_schema" | "catalog_full" | "draft_changed" | "version_changed" }
   | { ok: false; error: "locked"; fields: string[] }
   | { ok: false; error: "invalid_catalog"; errors: string[]; warnings: string[] };
 const fail = <E extends Exclude<CatalogFail["error"], "invalid_catalog" | "locked">>(error: E) => ({ ok: false as const, error });
@@ -179,9 +179,11 @@ async function insertVersion(tx: Db, payload: CatalogPayload, o: { actorId: stri
 }
 
 /** Owner only (the route checks). Publishes every draft item and the settings as a new immutable version. */
-export async function publishCatalog(tx: Db, o: { actorId: string; note: string | null }) {
+export async function publishCatalog(tx: Db, o: { actorId: string; note: string | null; expectedDraftHash?: string }) {
   await lockCatalog(tx);
   const payload = await draftPayload(tx);
+  // The publish page confirms a previewed draft: refuse if someone saved in between (409 draft_changed, re-preview).
+  if (o.expectedDraftHash && o.expectedDraftHash !== catalogHash(payload)) return fail("draft_changed");
   if (!payload.items.length) return fail("empty_catalog");
   const latest = await latestVersion(tx);
   const prev = latest ? (latest.payload as unknown as CatalogPayload) : null;
@@ -200,11 +202,13 @@ export async function publishCatalog(tx: Db, o: { actorId: string; note: string 
  * Items added after that version stay in the catalog, disabled (ids and netIndex are never removed). The draft is reset
  * to the restored content (one `rollback` revision per changed item), so the next publish does not bring the old edits back.
  */
-export async function rollbackCatalog(tx: Db, o: { actorId: string; version: number; note: string | null }) {
+export async function rollbackCatalog(tx: Db, o: { actorId: string; version: number; note: string | null; expectedLatest?: number }) {
   await lockCatalog(tx);
   const target = await tx.catalogVersion.findUnique({ where: { version: o.version } });
   const latest = await latestVersion(tx);
   if (!target || !latest) return fail("not_found");
+  // The rollback dialog confirms against the live version it showed: refuse if a publish happened in between.
+  if (o.expectedLatest !== undefined && o.expectedLatest !== latest.version) return fail("version_changed");
   const tp = target.payload as unknown as CatalogPayload;
   const lp = latest.payload as unknown as CatalogPayload;
   if (tp.schemaVersion !== SCHEMA_VERSION) return fail("incompatible_schema");

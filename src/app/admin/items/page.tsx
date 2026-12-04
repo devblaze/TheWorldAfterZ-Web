@@ -3,7 +3,11 @@ import { button, buttonSecondary, input, one, type SearchParams } from "@/compon
 import { listItems, unusedOnline } from "@/lib/items/admin-view";
 import { filterItems, parseFilters } from "@/lib/items/form";
 import { CATEGORIES } from "@/lib/items/schema";
+import seed from "@/lib/items/seed.v1.json";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
+import { SeedButton } from "./CatalogActions";
+
+const SEED_ITEM_COUNT = seed.items.length;
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +25,11 @@ export default async function AdminItems({ searchParams }: { searchParams: Searc
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold uppercase tracking-widest text-amber-500">Items</h1>
-        <Link href="/admin/items/new" className={button}>New item</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/items/versions" className={buttonSecondary}>Versions</Link>
+          <Link href="/admin/items/publish" className={buttonSecondary}>{owner ? "Publish" : "Publish preview"}</Link>
+          <Link href="/admin/items/new" className={button}>New item</Link>
+        </div>
       </div>
       <p className="text-sm text-stone-400">
         {latest ? <>Live catalog: version {latest.version}, published {displayTime(latest.publishedAt)}.</> : <>No catalog published yet: game servers use their baked items.</>}
@@ -75,7 +83,12 @@ export default async function AdminItems({ searchParams }: { searchParams: Searc
             ))}
           </tbody>
         </table>
-        {!items.length && <p className="p-2 text-stone-500">The catalog is empty. An owner imports the game seed first (POST /api/admin/items/seed).</p>}
+        {!items.length && (
+          <div className="space-y-2 p-2 text-stone-500">
+            <p>The catalog is empty: game servers use their baked items. {owner ? "Import the game seed to start." : "An owner imports the game seed first."}</p>
+            {owner && <SeedButton itemCount={SEED_ITEM_COUNT} />}
+          </div>
+        )}
         {items.length > 0 && !shown.length && <p className="p-2 text-stone-500">No items match.</p>}
         <p className="p-2 text-xs text-stone-500">{shown.length} of {items.length} items.</p>
       </div>
