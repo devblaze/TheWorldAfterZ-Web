@@ -129,7 +129,7 @@ describe("seed.v1.json", () => {
     expect(r.payload.items[0].id).toBe("weapon_pistol");
     expect(r.payload.items.find((i) => i.id === "cloth_backpack_large")).toMatchObject({ container: { w: 4, h: 3, maxWeightKg: null }, wearable: { carryBonusKg: 25, waterproofing: null } });
     expect(JSON.stringify(r.payload)).not.toContain("_source");
-    expect(CatalogSettings.parse(r.payload.settings)).toEqual({ barePockets: { w: 2, h: 2 }, maxClothingInsulationC: 30, baseCarryKg: null, baseSlots: null });
+    expect(CatalogSettings.parse(r.payload.settings)).toEqual({ barePockets: { w: 2, h: 2 }, maxClothingInsulationC: 30, baseCarryKg: 25, baseSlots: 18 });
   });
 
   it("refuses another schemaVersion and invalid items", () => {

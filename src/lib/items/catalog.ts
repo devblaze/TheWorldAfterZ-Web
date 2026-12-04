@@ -1,8 +1,8 @@
 import { Prisma, type Item } from "@prisma/client";
 import { sha256 } from "@/lib/crypto";
-import { canonicalJson } from "@/lib/etag";
 import {
-  CatalogItem, CatalogSettings, changedFields, checkCatalog, EMPTY_SETTINGS, ITEM_ID, ITEM_LIMITS, ItemFields, SCHEMA_VERSION,
+  canonicalCatalogJson, CatalogItem, CatalogSettings, changedFields, checkCatalog, createViolations, EMPTY_SETTINGS, ITEM_ID, ITEM_LIMITS, ItemFields,
+  lockedChanges, SCHEMA_VERSION,
   type CatalogPayload,
 } from "./schema";
 
@@ -20,9 +20,10 @@ export const ITEM_AUDIT = {
 } as const;
 
 export type CatalogFail =
-  | { ok: false; error: "not_found" | "conflict" | "stale" | "no_changes" | "empty_catalog" | "catalog_not_empty" | "incompatible_schema" }
+  | { ok: false; error: "not_found" | "conflict" | "stale" | "no_changes" | "empty_catalog" | "catalog_not_empty" | "incompatible_schema" | "catalog_full" }
+  | { ok: false; error: "locked"; fields: string[] }
   | { ok: false; error: "invalid_catalog"; errors: string[]; warnings: string[] };
-const fail = <E extends Exclude<CatalogFail["error"], "invalid_catalog">>(error: E) => ({ ok: false as const, error });
+const fail = <E extends Exclude<CatalogFail["error"], "invalid_catalog" | "locked">>(error: E) => ({ ok: false as const, error });
 
 /** Serializes every catalog write (netIndex allocation, publish, rollback, seed) across connections. */
 export async function lockCatalog(tx: Db) {
@@ -57,9 +58,11 @@ export function fieldsOf(it: CatalogItem): ItemFields {
   const { displayName, description, category, weightKg, stackMax, size, handsOnly, durabilityMax, wearable, container, ammoType, grantsMod, effects } = it;
   return { displayName, description, category, weightKg, stackMax, size, handsOnly, durabilityMax, wearable, container, ammoType, grantsMod, effects };
 }
-const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
+const same = (a: unknown, b: unknown) => canonicalCatalogJson(a) === canonicalCatalogJson(b);
 
-export const catalogHash = (p: CatalogPayload) => sha256(canonicalJson({ schemaVersion: p.schemaVersion, settings: p.settings, items: p.items }));
+/** Contract hash: sha256 hex of canonicalCatalogJson({schemaVersion, settings, items}); version and publishedAt are outside it. */
+export const catalogHash = (p: CatalogPayload) =>
+  sha256(canonicalCatalogJson({ schemaVersion: p.schemaVersion, settings: p.settings, items: [...p.items].sort((a, b) => a.netIndex - b.netIndex) }));
 
 async function lockItem(tx: Db, id: string) {
   const rows = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Item" WHERE "id" = ${id} FOR UPDATE`;
@@ -79,10 +82,13 @@ async function revise(tx: Db, o: { item: CatalogItem; rev: number; action: strin
 export async function createItem(tx: Db, o: { actorId: string; id: string; enabled?: boolean; fields: ItemFields }) {
   if (!ITEM_ID.test(o.id)) return fail("not_found");
   await lockCatalog(tx);
+  const bad = createViolations(o.fields);
+  if (bad.length) return { ok: false as const, error: "locked" as const, fields: bad };
   if (await tx.item.findUnique({ where: { id: o.id }, select: { id: true } })) return fail("conflict");
+  // netIndex is append-only: max+1 (contiguous 0..N-1 because rows are never deleted), at most 32766 (int16, -1 = empty).
   const max = await tx.item.aggregate({ _max: { netIndex: true } });
   const netIndex = (max._max.netIndex ?? -1) + 1;
-  if (netIndex > ITEM_LIMITS.netIndexMax) return fail("conflict");
+  if (netIndex > ITEM_LIMITS.netIndexMax) return fail("catalog_full");
   const row = await tx.item.create({ data: { id: o.id, netIndex, enabled: o.enabled ?? true, ...rowData(o.fields), createdById: o.actorId, updatedById: o.actorId } });
   const item = rowToItem(row);
   await revise(tx, { item, rev: 1, action: "create", before: null, actorId: o.actorId });
@@ -97,6 +103,8 @@ export async function updateItem(tx: Db, o: { actorId: string; id: string; expec
   if (row.rev !== o.expectedRev) return { ...fail("stale"), current: rowToItem(row), rev: row.rev };
   const before = rowToItem(row);
   const next: CatalogItem = { ...before, ...o.fields };
+  const locked = lockedChanges(before, o.fields);
+  if (locked.length) return { ok: false as const, error: "locked" as const, fields: locked };
   if (same(before, next)) return { ok: true as const, item: before, rev: row.rev, changed: [] as string[] };
   const rev = row.rev + 1;
   const updated = await tx.item.update({ where: { id: o.id }, data: { ...rowData(o.fields), rev, updatedById: o.actorId } });
@@ -128,6 +136,7 @@ export async function updateSettings(tx: Db, o: { actorId: string; settings: Cat
   await lockCatalog(tx);
   const cur = await readSettings(tx);
   if (cur.rev !== o.expectedRev) return { ...fail("stale"), current: cur.settings, rev: cur.rev };
+  if (cur.settings.baseSlots !== o.settings.baseSlots) return { ok: false as const, error: "locked" as const, fields: ["settings.baseSlots"] };
   if (same(cur.settings, o.settings)) return { ok: true as const, settings: cur.settings, rev: cur.rev };
   const rev = cur.rev + 1;
   const data = o.settings as unknown as Prisma.InputJsonValue;

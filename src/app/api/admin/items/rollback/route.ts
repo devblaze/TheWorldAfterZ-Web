@@ -2,8 +2,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { rollbackCatalog } from "@/lib/items/catalog";
 import { ITEM_LIMITS } from "@/lib/items/schema";
-import { adminJson, catalogFailed } from "@/lib/items/web";
-import { json, ownerOrNull } from "@/lib/session";
+import { adminJson, catalogFailed, itemsGate } from "@/lib/items/web";
+import { json } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,8 +16,8 @@ const Body = z.strictObject({
 /** Owner only: publish the content of an older version as a new version and reset the draft to it. */
 export async function POST(req: Request) {
   try {
-    const owner = await ownerOrNull();
-    if (!owner) return json({ error: "forbidden" }, 403);
+    const owner = await itemsGate({ ownerOnly: true, publishing: true });
+    if (owner instanceof Response) return owner;
     const parsed = Body.safeParse(await adminJson(req));
     if (!parsed.success) return json({ error: "invalid input" }, 400);
     const { version, note } = parsed.data;
