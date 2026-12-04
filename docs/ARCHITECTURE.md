@@ -30,5 +30,8 @@ The launcher is not in /public. `/api/download` checks the session and an active
 ## Admin
 Mint N keys with tier and batch label, then download a CSV once. Revoke with a reason. Search by prefix or email. Every action is written to AuditLog.
 
+## Item catalog
+Game item definitions (grid size, weight, stack, durability, effects, wearable insulation, containers) are edited as drafts by admins and published by the owner as immutable `CatalogVersion` snapshots. Dedicated servers pull the latest published version from `GET /api/servers/{id}/items` (server key, ETag) when the heartbeat's `itemsVersion` changes. Contract: [items/CONTRACT.md](items/CONTRACT.md).
+
 ## Security defaults
 HTTPS only with HSTS, strict CSP, zod validation on every input, secrets in env, and no stack traces in production.

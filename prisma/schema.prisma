@@ -47,6 +47,11 @@ model User {
   bans                PlayerBan[]
   bugReports          BugReport[]
   bugReportGrants     BugReportGrant[]
+  itemsCreated        Item[]            @relation("ItemCreatedBy")
+  itemsUpdated        Item[]            @relation("ItemUpdatedBy")
+  itemRevisions       ItemRevision[]
+  catalogVersions     CatalogVersion[]
+  catalogSettings     CatalogSettings[]
 }
 
 model AccessKey {
@@ -219,6 +224,8 @@ model OfficialServer {
   adminMaxPlayers   Int          @default(64) // admin-set capacity (1-64), authoritative; returned in the heartbeat 200
   onlinePlayerIds   String[]     @default([]) // account ids from the latest heartbeat that carried playerIds
   onlinePlayersAt   DateTime? // when onlinePlayerIds was last reported; the panel trusts it only within ONLINE_MS
+  itemsVersionApplied Int? // item catalog version the server reports as loaded (heartbeat items_version); null = unknown
+  capabilities      String[]     @default([]) // feature flags the server reports (heartbeat capabilities), sorted and unique
   createdById       String?
   createdBy         User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt         DateTime     @default(now())
@@ -430,4 +437,80 @@ model BugReportTrackerLink {
   @@index([status, nextAttemptAt])
   @@index([dedupeKey, createdAt])
   @@index([issueKey])
+}
+
+// ---- Item catalog (docs/items/CONTRACT.md) ----
+
+// Working (draft) definition, one row per game item. Never deleted; `enabled = false` disables it.
+model Item {
+  id            String         @id // game item id, immutable
+  netIndex      Int            @unique // index in the game's ItemDatabase (short on the wire), immutable, append-only
+  enabled       Boolean        @default(true)
+  displayName   String
+  description   String         @default("")
+  category      String // zod-validated (src/lib/items/schema.ts); not a Prisma enum because the game appends categories
+  weightKg      Float
+  stackMax      Int            @default(1)
+  sizeW         Int            @default(1)
+  sizeH         Int            @default(1)
+  handsOnly     Boolean        @default(false)
+  durabilityMax Int?
+  ammoType      String?
+  grantsMod     String?
+  wearable      Json? // { slot, insulationC, waterproofing, wetnessAbsorption, carryBonusKg, slotBonus }
+  container     Json? // { w, h, maxWeightKg }
+  effects       Json           @default("[]") // [{ type, ... }]
+  rev           Int            @default(1) // +1 per saved change; optimistic-lock token
+  publishedRev  Int? // rev included in the latest published version; rev != publishedRev = unpublished change
+  createdById   String?
+  createdBy     User?          @relation("ItemCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById   String?
+  updatedBy     User?          @relation("ItemUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  revisions     ItemRevision[]
+
+  @@index([category, enabled])
+}
+
+// Per-item history (who changed what, before/after). Append-only.
+model ItemRevision {
+  id            String   @id @default(cuid())
+  itemId        String
+  item          Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  rev           Int
+  action        String // create | update | disable | enable | seed | rollback
+  before        Json?
+  after         Json
+  changedFields String[]
+  actorId       String?
+  actor         User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  at            DateTime @default(now())
+
+  @@unique([itemId, rev])
+  @@index([at])
+}
+
+// Immutable published snapshots. The server API serves the highest version; a rollback is a new version.
+model CatalogVersion {
+  version       Int      @id @default(autoincrement())
+  schemaVersion Int
+  payload       Json // { schemaVersion, settings, items }
+  hash          String // sha256 hex of the canonical payload
+  itemCount     Int
+  note          String?
+  restoredFrom  Int?
+  publishedById String?
+  publishedBy   User?    @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+  publishedAt   DateTime @default(now())
+}
+
+// Singleton (id = 1): the catalog `settings` block, published with the items.
+model CatalogSettings {
+  id          Int      @id @default(1)
+  data        Json
+  rev         Int      @default(1)
+  updatedById String?
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt
 }

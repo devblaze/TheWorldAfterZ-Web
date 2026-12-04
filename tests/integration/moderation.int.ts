@@ -845,14 +845,14 @@ describe("heartbeat: playerAccountIds and versions", () => {
     game_build: "0.59.1-linux", build_family: family, protocol_version: 3, server_runtime: "linux-x64", instance_nonce: nonce, players: 1, maxPlayers: 16, ...extra,
   });
 
-  it("answers the old shape unchanged plus the three integer versions, matching the counters", async () => {
+  it("answers the old shape unchanged plus the integer versions (moderation counters and itemsVersion)", async () => {
     const S = await makeServer();
     const res = await rawBeat(S, base());
     expect(res.status).toBe(200);
     const out = await res.json();
-    expect(Object.keys(out).sort()).toEqual(["bansVersion", "checkedAt", "commandsVersion", "maxPlayers", "ok", "rosterVersion"]);
+    expect(Object.keys(out).sort()).toEqual(["bansVersion", "checkedAt", "commandsVersion", "itemsVersion", "maxPlayers", "ok", "rosterVersion"]);
     expect(out).toMatchObject({ ok: true, maxPlayers: 64 });
-    for (const k of ["rosterVersion", "bansVersion", "commandsVersion"]) expect(Number.isInteger(out[k])).toBe(true);
+    for (const k of ["rosterVersion", "bansVersion", "commandsVersion", "itemsVersion"]) expect(Number.isInteger(out[k])).toBe(true);
     expect(out).toMatchObject(await ver(S.id));
     const t = await fresh("hbv");
     await postBan(S, { accountId: t.id, byAccountId: U.owner.id, reason: null, durationMinutes: null });

@@ -1,0 +1,1775 @@
+{
+ "_comment": "Generated from the committed Unity ItemDefinition/WeaponDefinition .asset files, in ItemDatabase.asset order (netIndex = index in that list). Same shape as the CONTRACT.md item objects. null = the game has no such value (never invented). Weapon combat stats and art/presentation fields are not included. '_source' is a per-item provenance note, dropped on import.",
+ "_sourceRepo": "devblaze/TheWorldAfterZ",
+ "_sourceBranch": "main",
+ "_sourceCommit": "3dfae3834303edace02a7931dfb8f54fc6dc898a",
+ "_sourceDatabase": "Assets/_Project/Data/Items/ItemDatabase.asset",
+ "_sourceCode": [
+  "Assets/_Project/Scripts/Items/ItemDefinition.cs",
+  "Assets/_Project/Scripts/Items/ItemGrid.cs",
+  "Assets/_Project/Scripts/Items/ClothingRules.cs",
+  "Assets/_Project/Scripts/Survival/Consumable.cs",
+  "Assets/_Project/Scripts/Combat/WeaponDefinition.cs"
+ ],
+ "_mapping": {
+  "hunger": "effects[food]",
+  "thirst": "effects[water]",
+  "health": "effects[heal]",
+  "warmth": "wearable.insulationC when equipSlot!=None, else effects[warmth]",
+  "stopsBleeding+stopBleedingChance": "effects[stop_bleeding]",
+  "maxDurability 0": "durabilityMax null",
+  "containerW/H": "container.w/h (null when 0)",
+  "carryBonus/slotBonus": "wearable.carryBonusKg/slotBonus",
+  "sizeW/H 0 would mean 1 (none are 0)": "size"
+ },
+ "_unknownNullFields": {
+  "wearable.waterproofing": "all wearables: game has no per-item waterproofing",
+  "wearable.wetnessAbsorption": "all wearables: game has no per-item wetness value",
+  "container.maxWeightKg": "all containers: game grids are unlimited weight (ItemGrid maxWeight = infinity)"
+ },
+ "_settingsSource": {
+  "barePockets": "InventoryComponent.Storage.cs BarePocketColumns/BarePocketRows consts",
+  "maxClothingInsulationC": "ClothingRules.MaxWarmth const",
+  "baseCarryKg/baseSlots": "baseCarryKg/baseSlots are [SerializeField] on InventoryComponent (code defaults 25 and 18) and may be overridden in the player prefab; not verified, so null here."
+ },
+ "schemaVersion": 1,
+ "settings": {
+  "barePockets": {
+   "w": 2,
+   "h": 2
+  },
+  "maxClothingInsulationC": 30,
+  "baseCarryKg": null,
+  "baseSlots": null
+ },
+ "count": 67,
+ "items": [
+  {
+   "id": "weapon_pistol",
+   "netIndex": 0,
+   "enabled": true,
+   "displayName": "Pistol",
+   "description": "Compact 9 mm service pistol. Takes a suppressor and a red-dot.",
+   "category": "weapon",
+   "weightKg": 0.9,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": "9mm",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Weapon_Pistol.asset"
+  },
+  {
+   "id": "weapon_revolver",
+   "netIndex": 1,
+   "enabled": true,
+   "displayName": "Revolver",
+   "description": ".357 six-shooter. One clean headshot drops a walker. Loads round by",
+   "category": "weapon",
+   "weightKg": 1.2,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": ".357",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_revolver.asset"
+  },
+  {
+   "id": "weapon_shotgun_pump",
+   "netIndex": 2,
+   "enabled": true,
+   "displayName": "Pump Shotgun",
+   "description": "'12 gauge pump. Nine pellets: devastating up close, useless far away.",
+   "category": "weapon",
+   "weightKg": 3.2,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": "12ga",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_shotgun_pump.asset"
+  },
+  {
+   "id": "weapon_rifle_hunting",
+   "netIndex": 3,
+   "enabled": true,
+   "displayName": "Hunting Rifle",
+   "description": ".308 bolt-action with a 4× scope. Kills through a skull at 20",
+   "category": "weapon",
+   "weightKg": 3.8,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": ".308",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_rifle_hunting.asset"
+  },
+  {
+   "id": "weapon_ak",
+   "netIndex": 4,
+   "enabled": true,
+   "displayName": "AK Rifle",
+   "description": "7.62×39 automatic rifle. Two headshots, or a lot of noise.",
+   "category": "weapon",
+   "weightKg": 3.6,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": "7.62x39",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_ak.asset"
+  },
+  {
+   "id": "weapon_knife",
+   "netIndex": 5,
+   "enabled": true,
+   "displayName": "Combat Knife",
+   "description": "Silent. Stab the head to kill; anything else just annoys them.",
+   "category": "weapon",
+   "weightKg": 0.3,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 300,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_knife.asset"
+  },
+  {
+   "id": "weapon_bat",
+   "netIndex": 6,
+   "enabled": true,
+   "displayName": "Baseball Bat",
+   "description": "Two good swings to the head. Quiet.",
+   "category": "weapon",
+   "weightKg": 1,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 200,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_bat.asset"
+  },
+  {
+   "id": "weapon_axe",
+   "netIndex": 7,
+   "enabled": true,
+   "displayName": "Fire Axe",
+   "description": "Heavy. One hit to the head kills; a hit to the leg takes it off.",
+   "category": "weapon",
+   "weightKg": 1.8,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 250,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Weapon_weapon_axe.asset"
+  },
+  {
+   "id": "ammo_9mm",
+   "netIndex": 8,
+   "enabled": true,
+   "displayName": "9mm Rounds",
+   "description": "Fits 9mm weapons.",
+   "category": "ammo",
+   "weightKg": 0.01,
+   "stackMax": 60,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": "9mm",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_ammo_9mm.asset"
+  },
+  {
+   "id": "ammo_357",
+   "netIndex": 9,
+   "enabled": true,
+   "displayName": ".357 Rounds",
+   "description": "Fits .357 weapons.",
+   "category": "ammo",
+   "weightKg": 0.015,
+   "stackMax": 36,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": ".357",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_ammo_357.asset"
+  },
+  {
+   "id": "ammo_12ga",
+   "netIndex": 10,
+   "enabled": true,
+   "displayName": "12ga Shells",
+   "description": "Fits 12ga weapons.",
+   "category": "ammo",
+   "weightKg": 0.04,
+   "stackMax": 24,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": "12ga",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_ammo_12ga.asset"
+  },
+  {
+   "id": "ammo_308",
+   "netIndex": 11,
+   "enabled": true,
+   "displayName": ".308 Rounds",
+   "description": "Fits .308 weapons.",
+   "category": "ammo",
+   "weightKg": 0.025,
+   "stackMax": 20,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": ".308",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_ammo_308.asset"
+  },
+  {
+   "id": "ammo_762",
+   "netIndex": 12,
+   "enabled": true,
+   "displayName": "7.62×39 Rounds",
+   "description": "Fits 7.62x39 weapons.",
+   "category": "ammo",
+   "weightKg": 0.017,
+   "stackMax": 60,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": "7.62x39",
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_ammo_762.asset"
+  },
+  {
+   "id": "food_canned",
+   "netIndex": 13,
+   "enabled": true,
+   "displayName": "Canned Beans",
+   "description": "Cold, but food.",
+   "category": "food",
+   "weightKg": 0.4,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "food",
+     "amount": 35
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_food_canned.asset"
+  },
+  {
+   "id": "food_canned_large",
+   "netIndex": 14,
+   "enabled": true,
+   "displayName": "Canned Stew",
+   "description": "",
+   "category": "food",
+   "weightKg": 0.6,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "food",
+     "amount": 50
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_food_canned_large.asset"
+  },
+  {
+   "id": "food_jerky",
+   "netIndex": 15,
+   "enabled": true,
+   "displayName": "Jerky",
+   "description": "",
+   "category": "food",
+   "weightKg": 0.1,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "food",
+     "amount": 20
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_food_jerky.asset"
+  },
+  {
+   "id": "water_bottle",
+   "netIndex": 16,
+   "enabled": true,
+   "displayName": "Water Bottle",
+   "description": "",
+   "category": "water",
+   "weightKg": 0.55,
+   "stackMax": 4,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "water",
+     "amount": 40
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_water_bottle.asset"
+  },
+  {
+   "id": "water_bottle_large",
+   "netIndex": 17,
+   "enabled": true,
+   "displayName": "Water 1.5 L",
+   "description": "",
+   "category": "water",
+   "weightKg": 1.6,
+   "stackMax": 2,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "water",
+     "amount": 60
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_water_bottle_large.asset"
+  },
+  {
+   "id": "water_jug",
+   "netIndex": 18,
+   "enabled": true,
+   "displayName": "Water Jug 5 L",
+   "description": "",
+   "category": "water",
+   "weightKg": 5.2,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "water",
+     "amount": 100
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_water_jug.asset"
+  },
+  {
+   "id": "med_bandage",
+   "netIndex": 19,
+   "enabled": true,
+   "displayName": "Bandage",
+   "description": "",
+   "category": "medical",
+   "weightKg": 0.05,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "heal",
+     "amount": 15
+    },
+    {
+     "type": "stop_bleeding",
+     "levels": 1,
+     "chance": 1
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_med_bandage.asset"
+  },
+  {
+   "id": "med_kit",
+   "netIndex": 20,
+   "enabled": true,
+   "displayName": "First Aid Kit",
+   "description": "",
+   "category": "medical",
+   "weightKg": 0.8,
+   "stackMax": 2,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "heal",
+     "amount": 50
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_med_kit.asset"
+  },
+  {
+   "id": "med_painkillers",
+   "netIndex": 21,
+   "enabled": true,
+   "displayName": "Painkillers",
+   "description": "",
+   "category": "medical",
+   "weightKg": 0.05,
+   "stackMax": 20,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "heal",
+     "amount": 8
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_med_painkillers.asset"
+  },
+  {
+   "id": "mat_scrap",
+   "netIndex": 22,
+   "enabled": true,
+   "displayName": "Scrap Metal",
+   "description": "",
+   "category": "material",
+   "weightKg": 0.5,
+   "stackMax": 20,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_scrap.asset"
+  },
+  {
+   "id": "mat_cloth",
+   "netIndex": 23,
+   "enabled": true,
+   "displayName": "Cloth Rags",
+   "description": "",
+   "category": "material",
+   "weightKg": 0.1,
+   "stackMax": 20,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_cloth.asset"
+  },
+  {
+   "id": "mat_duct_tape",
+   "netIndex": 24,
+   "enabled": true,
+   "displayName": "Duct Tape",
+   "description": "",
+   "category": "material",
+   "weightKg": 0.15,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_duct_tape.asset"
+  },
+  {
+   "id": "tool_toolkit",
+   "netIndex": 25,
+   "enabled": true,
+   "displayName": "Toolkit",
+   "description": "Weapon repair and building come later.",
+   "category": "tool",
+   "weightKg": 2,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_toolkit.asset"
+  },
+  {
+   "id": "throwable_bottle",
+   "netIndex": 26,
+   "enabled": true,
+   "displayName": "Glass Bottle",
+   "description": "'Throw it (G or LMB) to make noise where it smashes: zombies go to",
+   "category": "throwable",
+   "weightKg": 0.4,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_throwable_bottle.asset"
+  },
+  {
+   "id": "throwable_can",
+   "netIndex": 27,
+   "enabled": true,
+   "displayName": "Empty Can",
+   "description": "Rattles when it lands. Quieter bait than a bottle.",
+   "category": "throwable",
+   "weightKg": 0.08,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_throwable_can.asset"
+  },
+  {
+   "id": "throwable_propane",
+   "netIndex": 28,
+   "enabled": true,
+   "displayName": "Propane Tank",
+   "description": "Throw (H), then shoot it. Very loud.",
+   "category": "throwable",
+   "weightKg": 3,
+   "stackMax": 2,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_throwable_propane.asset"
+  },
+  {
+   "id": "att_suppressor",
+   "netIndex": 29,
+   "enabled": true,
+   "displayName": "Suppressor",
+   "description": "Drag onto a pistol, hunting rifle or AK. Gunshot noise radius drops",
+   "category": "attachment",
+   "weightKg": 0.35,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "suppressor",
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_att_suppressor.asset"
+  },
+  {
+   "id": "cloth_backpack_small",
+   "netIndex": 30,
+   "enabled": true,
+   "displayName": "Small Backpack",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.8,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "back",
+    "insulationC": 0,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 15,
+    "slotBonus": 6
+   },
+   "container": {
+    "w": 3,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_backpack_small.asset"
+  },
+  {
+   "id": "cloth_backpack_large",
+   "netIndex": 31,
+   "enabled": true,
+   "displayName": "Hiking Backpack",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1.5,
+   "stackMax": 1,
+   "size": {
+    "w": 4,
+    "h": 3
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "back",
+    "insulationC": 0,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 25,
+    "slotBonus": 12
+   },
+   "container": {
+    "w": 4,
+    "h": 3,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_backpack_large.asset"
+  },
+  {
+   "id": "cloth_jacket",
+   "netIndex": 32,
+   "enabled": true,
+   "displayName": "Work Jacket",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1.2,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 6,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 3,
+    "h": 3,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_jacket.asset"
+  },
+  {
+   "id": "cloth_beanie",
+   "netIndex": 33,
+   "enabled": true,
+   "displayName": "Beanie",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.1,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "head",
+    "insulationC": 2,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_beanie.asset"
+  },
+  {
+   "id": "cloth_jeans",
+   "netIndex": 34,
+   "enabled": true,
+   "displayName": "Jeans",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.7,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "legs",
+    "insulationC": 3,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 2,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_jeans.asset"
+  },
+  {
+   "id": "cloth_boots",
+   "netIndex": 35,
+   "enabled": true,
+   "displayName": "Boots",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "feet",
+    "insulationC": 2,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_boots.asset"
+  },
+  {
+   "id": "mat_wood",
+   "netIndex": 36,
+   "enabled": true,
+   "displayName": "Planks",
+   "description": "",
+   "category": "material",
+   "weightKg": 0.8,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_wood.asset"
+  },
+  {
+   "id": "mat_tree_bark",
+   "netIndex": 37,
+   "enabled": true,
+   "displayName": "Tree Bark",
+   "description": "",
+   "category": "material",
+   "weightKg": 0.1,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_tree_bark.asset"
+  },
+  {
+   "id": "mat_nails",
+   "netIndex": 38,
+   "enabled": true,
+   "displayName": "Nails",
+   "description": "",
+   "category": "material",
+   "weightKg": 0.01,
+   "stackMax": 50,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_nails.asset"
+  },
+  {
+   "id": "tool_flashlight",
+   "netIndex": 39,
+   "enabled": true,
+   "displayName": "Flashlight",
+   "description": "Old torch that never runs flat (no battery). Press V to switch on",
+   "category": "tool",
+   "weightKg": 0.3,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_flashlight.asset"
+  },
+  {
+   "id": "tool_lighter",
+   "netIndex": 40,
+   "enabled": true,
+   "displayName": "Lighter",
+   "description": "Fire comes later.",
+   "category": "tool",
+   "weightKg": 0.05,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_lighter.asset"
+  },
+  {
+   "id": "cloth_hoodie",
+   "netIndex": 41,
+   "enabled": true,
+   "displayName": "Hoodie",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.6,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 4,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 3,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_hoodie.asset"
+  },
+  {
+   "id": "cloth_gloves",
+   "netIndex": 42,
+   "enabled": true,
+   "displayName": "Work Gloves",
+   "description": "'Worn on the hands: keeps your fingers warm in the cold.'",
+   "category": "clothing",
+   "weightKg": 0.15,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "hands",
+    "insulationC": 1.5,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_gloves.asset"
+  },
+  {
+   "id": "med_rag",
+   "netIndex": 43,
+   "enabled": true,
+   "displayName": "Rag Bandage",
+   "description": "A strip of dirty cloth. Stops one level of bleeding about half the",
+   "category": "medical",
+   "weightKg": 0.05,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "stop_bleeding",
+     "levels": 1,
+     "chance": 0.5
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_med_rag.asset"
+  },
+  {
+   "id": "cloth_leather_jacket",
+   "netIndex": 44,
+   "enabled": true,
+   "displayName": "Leather Jacket",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1.4,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 6,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 3,
+    "h": 3,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_leather_jacket.asset"
+  },
+  {
+   "id": "cloth_crew_tee",
+   "netIndex": 45,
+   "enabled": true,
+   "displayName": "T-Shirt",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.2,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 1,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 2,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_crew_tee.asset"
+  },
+  {
+   "id": "cloth_pullover_hoodie",
+   "netIndex": 46,
+   "enabled": true,
+   "displayName": "Pullover Hoodie",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.6,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 4,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 3,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_pullover_hoodie.asset"
+  },
+  {
+   "id": "cloth_flannel_shirt",
+   "netIndex": 47,
+   "enabled": true,
+   "displayName": "Flannel Shirt",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.4,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 2,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 3,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_flannel_shirt.asset"
+  },
+  {
+   "id": "cloth_tank_top",
+   "netIndex": 48,
+   "enabled": true,
+   "displayName": "Tank Top",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.15,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "body",
+    "insulationC": 0.5,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 2,
+    "h": 1,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_tank_top.asset"
+  },
+  {
+   "id": "cloth_cargo_pants",
+   "netIndex": 49,
+   "enabled": true,
+   "displayName": "Cargo Pants",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.8,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "legs",
+    "insulationC": 3,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 3,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_cargo_pants.asset"
+  },
+  {
+   "id": "cloth_track_pants",
+   "netIndex": 50,
+   "enabled": true,
+   "displayName": "Track Pants",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.5,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "legs",
+    "insulationC": 2,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 2,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_track_pants.asset"
+  },
+  {
+   "id": "cloth_shorts",
+   "netIndex": 51,
+   "enabled": true,
+   "displayName": "Shorts",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.3,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "legs",
+    "insulationC": 0.5,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 2,
+    "h": 1,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_shorts.asset"
+  },
+  {
+   "id": "cloth_work_boots",
+   "netIndex": 52,
+   "enabled": true,
+   "displayName": "Work Boots",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1.2,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "feet",
+    "insulationC": 2,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_work_boots.asset"
+  },
+  {
+   "id": "cloth_hiking_boots",
+   "netIndex": 53,
+   "enabled": true,
+   "displayName": "Hiking Boots",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "feet",
+    "insulationC": 2,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_hiking_boots.asset"
+  },
+  {
+   "id": "cloth_trainers",
+   "netIndex": 54,
+   "enabled": true,
+   "displayName": "Trainers",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 0.6,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "feet",
+    "insulationC": 1,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_trainers.asset"
+  },
+  {
+   "id": "att_optic",
+   "netIndex": 55,
+   "enabled": true,
+   "displayName": "Optic",
+   "description": "Red-dot sight. Drag onto a revolver or AK. Tightens ADS zoom.",
+   "category": "attachment",
+   "weightKg": 0.25,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "optic",
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_att_optic.asset"
+  },
+  {
+   "id": "att_grip",
+   "netIndex": 56,
+   "enabled": true,
+   "displayName": "Foregrip",
+   "description": "Foregrip. Drag onto a long gun. Steadies move-spread and recoil.",
+   "category": "attachment",
+   "weightKg": 0.2,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "grip",
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_att_grip.asset"
+  },
+  {
+   "id": "food_meat_raw",
+   "netIndex": 57,
+   "enabled": true,
+   "displayName": "Raw Meat",
+   "description": "Fresh from the carcass.",
+   "category": "food",
+   "weightKg": 0.3,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "food",
+     "amount": 25
+    }
+   ],
+   "_source": "Assets/_Project/Data/Items/Item_food_meat_raw.asset"
+  },
+  {
+   "id": "mat_log_large",
+   "netIndex": 58,
+   "enabled": true,
+   "displayName": "Large Log",
+   "description": "Too big for a bag. Carry it in both hands.",
+   "category": "material",
+   "weightKg": 12,
+   "stackMax": 1,
+   "size": {
+    "w": 5,
+    "h": 2
+   },
+   "handsOnly": true,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_mat_log_large.asset"
+  },
+  {
+   "id": "prop_car_door",
+   "netIndex": 59,
+   "enabled": true,
+   "displayName": "Car Door",
+   "description": "Too big for a bag. Carry it in both hands.",
+   "category": "material",
+   "weightKg": 18,
+   "stackMax": 1,
+   "size": {
+    "w": 6,
+    "h": 4
+   },
+   "handsOnly": true,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_prop_car_door.asset"
+  },
+  {
+   "id": "tool_thermometer",
+   "netIndex": 60,
+   "enabled": true,
+   "displayName": "Thermometer",
+   "description": "Keep it on you to read your body temperature (HUD icon). Without one",
+   "category": "tool",
+   "weightKg": 0.03,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_thermometer.asset"
+  },
+  {
+   "id": "tool_flashlight_penlight",
+   "netIndex": 61,
+   "enabled": true,
+   "displayName": "Penlight",
+   "description": "Pocket penlight. Weak, narrow beam, but the battery lasts longest.",
+   "category": "tool",
+   "weightKg": 0.06,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 1000,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_flashlight_penlight.asset"
+  },
+  {
+   "id": "tool_flashlight_standard",
+   "netIndex": 62,
+   "enabled": true,
+   "displayName": "Flashlight",
+   "description": "Everyday torch. Press V to switch on the best torch you carry (the",
+   "category": "tool",
+   "weightKg": 0.3,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": 1000,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_flashlight_standard.asset"
+  },
+  {
+   "id": "tool_flashlight_tactical",
+   "netIndex": 63,
+   "enabled": true,
+   "displayName": "Tactical Flashlight",
+   "description": "Military torch with a long, tight, very bright beam that drains its",
+   "category": "tool",
+   "weightKg": 0.25,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": 1000,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_tool_flashlight_tactical.asset"
+  },
+  {
+   "id": "att_flashlight_filter_red",
+   "netIndex": 64,
+   "enabled": true,
+   "displayName": "Red Filter Cap",
+   "description": "Clip-on lens cap. Drag onto a torch for a dim red light that keeps",
+   "category": "attachment",
+   "weightKg": 0.02,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "filter_red",
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_att_flashlight_filter_red.asset"
+  },
+  {
+   "id": "att_flashlight_filter_green",
+   "netIndex": 65,
+   "enabled": true,
+   "displayName": "Green Filter Cap",
+   "description": "Clip-on lens cap. Drag onto a torch for a soft green light, a little",
+   "category": "attachment",
+   "weightKg": 0.02,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "filter_green",
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_att_flashlight_filter_green.asset"
+  },
+  {
+   "id": "cloth_nvg",
+   "netIndex": 66,
+   "enabled": true,
+   "displayName": "Night-Vision Goggles",
+   "description": "Military monocular NVG. Wear on the head and press L to flip it down",
+   "category": "clothing",
+   "weightKg": 0.55,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": 1000,
+   "wearable": {
+    "slot": "head",
+    "insulationC": 0,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [],
+   "_source": "Assets/_Project/Data/Items/Item_cloth_nvg.asset"
+  }
+ ]
+}

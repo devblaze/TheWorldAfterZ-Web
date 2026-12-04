@@ -272,7 +272,7 @@ describe("heartbeat", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
-    expect(body).toEqual({ ok: true, checkedAt: body.checkedAt, maxPlayers: 64, rosterVersion: expect.any(Number), bansVersion: expect.any(Number), commandsVersion: expect.any(Number) });
+    expect(body).toEqual({ ok: true, checkedAt: body.checkedAt, maxPlayers: 64, rosterVersion: expect.any(Number), bansVersion: expect.any(Number), commandsVersion: expect.any(Number), itemsVersion: expect.any(Number) });
     expect(new Date(body.checkedAt).toISOString()).toBe(body.checkedAt);
     const row = await prisma.officialServer.findUniqueOrThrow({ where: { id } });
     expect(row).toMatchObject({ instanceNonce: n, players: 1, maxPlayers: 16, reportedGameBuild: "0.59.1-linux", gameBuild: "0.59.1-linux", serverRuntime: "linux-x64" });

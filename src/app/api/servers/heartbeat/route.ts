@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { counters } from "@/lib/moderation";
+import { normalizeCapabilities } from "@/lib/items/capabilities";
+import { latestVersionNumber } from "@/lib/items/catalog";
 import { methodNotAllowed, launcherJson as noStoreJson, readJsonBody } from "@/lib/launcher/http";
 import { rateLimit, retryAfterSeconds } from "@/lib/rate-limit";
 import { decideHeartbeatBuild, Heartbeat, HEARTBEAT_LIMIT, heartbeatKey, parseServerAuth, secretMatches, SERVER_AUDIT, syncedHeartbeatGameBuild } from "@/lib/servers";
@@ -61,6 +63,9 @@ export async function POST(req: Request) {
           maxPlayers: b.maxPlayers,
           // Absent list = leave it alone, except a restart: the old process's list is stale.
           ...(b.playerAccountIds ? { onlinePlayerIds: b.playerAccountIds, onlinePlayersAt: now } : restarted ? { onlinePlayerIds: [], onlinePlayersAt: null } : {}),
+          // Same rule for the item catalog fields: absent = unchanged, except a restart (a new process that does not report them).
+          ...(b.items_version !== undefined ? { itemsVersionApplied: b.items_version } : restarted ? { itemsVersionApplied: null } : {}),
+          ...(b.capabilities ? { capabilities: normalizeCapabilities(b.capabilities) } : restarted ? { capabilities: [] } : {}),
           ...(decision.kind === "adopt"
             ? { buildFamily: b.build_family, protocolVersion: b.protocol_version }
             : {}),
@@ -92,7 +97,7 @@ export async function POST(req: Request) {
           },
         });
       }
-      return { now, maxPlayers: s.adminMaxPlayers, versions: await counters(tx, cred.serverId) };
+      return { now, maxPlayers: s.adminMaxPlayers, versions: { ...(await counters(tx, cred.serverId)), itemsVersion: await latestVersionNumber(tx) } };
     });
     if (result === "invalid_server") return invalidServer();
     if (result === "build_mismatch") return noStoreJson({ error: "build_mismatch" }, 409);

@@ -58,6 +58,7 @@ export async function serverPost<S extends z.ZodType>(
 /**
  * Shell of the server-authenticated GET routes: credential (no cookies) -> path id must be the authenticated server -> per-server
  * rate limit (a 304 counts too; the path id must be this server, else 403) -> one REPEATABLE READ snapshot, so `version` and the list always agree -> strong ETag / 304.
+ * `work` may return a Response (e.g. 404 no_catalog), which is sent as is, without an ETag.
  */
 export async function serverGet(
   req: Request,
@@ -83,6 +84,7 @@ export async function serverGet(
       return work(tx, cred.serverId);
     }, { isolationLevel: "RepeatableRead", timeout: 4_000, maxWait: 1_000 });
     if (body === null) return invalidServer();
+    if (body instanceof Response) return body;
 
     const etag = etagFor(body);
     if (ifNoneMatchHits(req.headers.get("if-none-match"), etag)) return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": "no-store" } });
