@@ -78,8 +78,11 @@ const post = (h: (r: Request) => Promise<Response>, path: string, as: string | n
   actor = as;
   return h(new NextRequest(new URL(path, BASE), { method: "POST", headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }));
 };
-const publish = (as: string | null, body: unknown = {}) => post(publishRoute.POST, "/api/admin/items/publish", as, body);
-const rollback = (as: string | null, body: unknown) => post(rollbackRoute.POST, "/api/admin/items/rollback", as, body);
+// The confirm fields are REQUIRED by the routes; the helpers fill them from the current state unless the test overrides them.
+const draftHash = () => prisma.$transaction(async (tx) => catalog.catalogHash(await catalog.draftPayload(tx)));
+const liveVersion = () => prisma.$transaction((tx) => catalog.latestVersionNumber(tx));
+const publish = async (as: string | null, body: Record<string, unknown> = {}) => post(publishRoute.POST, "/api/admin/items/publish", as, { expectedDraftHash: await draftHash(), ...body });
+const rollback = async (as: string | null, body: Record<string, unknown>) => post(rollbackRoute.POST, "/api/admin/items/rollback", as, { confirmVersion: body.version, expectedLatest: await liveVersion(), ...body });
 const edit = async (id: string, patch: Record<string, unknown>) => {
   const r = await prisma.item.findUniqueOrThrow({ where: { id } });
   const fields = { ...catalog.fieldsOf(catalog.rowToItem(r)), ...patch } as never;
@@ -95,9 +98,9 @@ describe("empty catalog", () => {
   });
 
   it("the seed button's route is owner only, then imports version 1", async () => {
-    const s = await post(seedRoute.POST as never, "/api/admin/items/seed", site.id);
+    const s = await post(seedRoute.POST as never, "/api/admin/items/seed", site.id, { confirm: "SEED" });
     expect(s.status).toBe(403);
-    const ok = await post(seedRoute.POST as never, "/api/admin/items/seed", owner.id);
+    const ok = await post(seedRoute.POST as never, "/api/admin/items/seed", owner.id, { confirm: "SEED" });
     expect(ok.status).toBe(200);
     const [v] = await view.listVersions();
     v1 = v.version;
@@ -196,5 +199,50 @@ describe("servers behind", () => {
     expect(by.get(baked)).toMatchObject({ behind: true, applied: null, catalogCapable: false });
     expect(by.has(disabled)).toBe(false);
     expect((await view.serverItemsStatus(0)).every((s) => !s.behind)).toBe(true);
+  });
+});
+
+describe("typed confirms are enforced on the server", () => {
+  const raw = (h: (r: Request) => Promise<Response>, path: string, as: string | null, body: unknown) => post(h, path, as, body);
+  const expect400 = async (res: Response) => {
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("invalid input");
+  };
+
+  it("rollback needs confirmVersion equal to the target and the expected live version, else 400 and nothing changes", async () => {
+    const before = await view.listVersions();
+    const live = await liveVersion();
+    const target = before[before.length - 1].version;
+    const path = "/api/admin/items/rollback";
+    await expect400(await raw(rollbackRoute.POST, path, owner.id, { version: target, expectedLatest: live }));
+    await expect400(await raw(rollbackRoute.POST, path, owner.id, { version: target, confirmVersion: target + 1, expectedLatest: live }));
+    await expect400(await raw(rollbackRoute.POST, path, owner.id, { version: target, confirmVersion: String(target), expectedLatest: live }));
+    await expect400(await raw(rollbackRoute.POST, path, owner.id, { version: target, confirmVersion: target }));
+    await expect400(await raw(rollbackRoute.POST, path, owner.id, {}));
+    expect(await view.listVersions()).toHaveLength(before.length);
+    // Non-owners still get 403 before any body check.
+    expect((await raw(rollbackRoute.POST, path, site.id, {})).status).toBe(403);
+  });
+
+  it("publish needs expectedDraftHash, else 400 and nothing is published", async () => {
+    await edit("food_jerky", { stackMax: 9 });
+    const before = await view.listVersions();
+    await expect400(await raw(publishRoute.POST, "/api/admin/items/publish", owner.id, {}));
+    await expect400(await raw(publishRoute.POST, "/api/admin/items/publish", owner.id, { note: "no hash" }));
+    expect(await view.listVersions()).toHaveLength(before.length);
+    expect((await publish(owner.id)).status).toBe(200);
+  });
+
+  it("the seed needs the body confirm SEED, else 400 and nothing is imported", async () => {
+    await wipeCatalog();
+    const path = "/api/admin/items/seed";
+    await expect400(await raw(seedRoute.POST as never, path, owner.id, undefined));
+    await expect400(await raw(seedRoute.POST as never, path, owner.id, {}));
+    await expect400(await raw(seedRoute.POST as never, path, owner.id, { confirm: "seed" }));
+    await expect400(await raw(seedRoute.POST as never, path, owner.id, { confirm: "SEED", extra: 1 }));
+    expect(await prisma.item.count()).toBe(0);
+    expect((await raw(seedRoute.POST as never, path, site.id, {})).status).toBe(403);
+    expect((await raw(seedRoute.POST as never, path, owner.id, { confirm: "SEED" })).status).toBe(200);
+    expect(await prisma.item.count()).toBe(67);
   });
 });

@@ -120,9 +120,12 @@ const admin = (route: { POST: Handler }, path: string, as: string | null, body?:
   actor = as;
   return call(route.POST, new NextRequest(new URL(path, BASE), { method: "POST", headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }));
 };
-const seed = (as: string | null) => admin(seedRoute, "/api/admin/items/seed", as);
-const publish = (as: string | null, body: unknown = {}) => admin(publishRoute, "/api/admin/items/publish", as, body);
-const rollback = (as: string | null, body: unknown) => admin(rollbackRoute, "/api/admin/items/rollback", as, body);
+// The confirm fields are REQUIRED by the routes; the helpers fill them from the current state unless the test overrides them.
+const draftHash = () => prisma.$transaction(async (tx) => catalog.catalogHash(await catalog.draftPayload(tx)));
+const liveVersion = () => prisma.$transaction((tx) => catalog.latestVersionNumber(tx));
+const seed = (as: string | null, body: unknown = { confirm: "SEED" }) => admin(seedRoute, "/api/admin/items/seed", as, body);
+const publish = async (as: string | null, body: Record<string, unknown> = {}) => admin(publishRoute, "/api/admin/items/publish", as, { expectedDraftHash: await draftHash(), ...body });
+const rollback = async (as: string | null, body: Record<string, unknown>) => admin(rollbackRoute, "/api/admin/items/rollback", as, { confirmVersion: body.version, expectedLatest: await liveVersion(), ...body });
 const beat = (s: Server, extra: Record<string, unknown> = {}, nonce = NONCE) =>
   heartbeat.POST(new NextRequest(new URL("/api/servers/heartbeat", BASE), {
     method: "POST", headers: { authorization: `TwazServer ${s.id}.${s.secret}`, "content-type": "application/json" },

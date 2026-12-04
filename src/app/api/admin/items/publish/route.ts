@@ -10,8 +10,8 @@ export const runtime = "nodejs";
 
 const Body = z.strictObject({
   note: z.string().trim().max(ITEM_LIMITS.noteMax).optional(),
-  /** Hash of the draft the owner previewed (publish page); 409 draft_changed if the draft moved since. */
-  expectedDraftHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** REQUIRED: hash of the draft the owner previewed (publish page); 409 draft_changed if the draft moved since. */
+  expectedDraftHash: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
 /** Owner only: publish the current draft (all items + settings) as a new catalog version. */

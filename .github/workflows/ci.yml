@@ -4,6 +4,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # `labeled` makes adding the `automerge` label start a CI run, whose completion starts
+    # Auto-merge (workflow_run). A label change re-runs the full CI (the jobs are not skipped: the five required check
+    # names must exist and be green on the head, and a skipped job would not count in the automerge check).
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   push:
     branches: [main]
   workflow_dispatch:
