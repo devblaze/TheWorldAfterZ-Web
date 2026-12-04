@@ -6,7 +6,7 @@ import { currentUser, json } from "@/lib/session";
 import type { CatalogFail } from "./catalog";
 
 const STATUS: Record<CatalogFail["error"], number> = {
-  not_found: 404, conflict: 409, stale: 409, no_changes: 409, empty_catalog: 409, catalog_not_empty: 409, incompatible_schema: 409, catalog_full: 409, invalid_catalog: 422, locked: 422,
+  not_found: 404, conflict: 409, stale: 409, no_changes: 409, empty_catalog: 409, catalog_not_empty: 409, incompatible_schema: 409, catalog_full: 409, draft_changed: 409, version_changed: 409, invalid_catalog: 422, locked: 422,
 };
 
 /** JSON error for a failed catalog operation; validation details are field paths and ids only, never request bodies or secrets. */

@@ -198,8 +198,8 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
           </legend>
           {form.hasContainer && (
             <div className="grid gap-3 sm:grid-cols-3">
-              {text("Grid width", "containerW", "container.w", { inputMode: "numeric" })}
-              {text("Grid height", "containerH", "container.h", { inputMode: "numeric" })}
+              {text("Container width", "containerW", "container.w", { inputMode: "numeric" })}
+              {text("Container height", "containerH", "container.h", { inputMode: "numeric" })}
               {text("Max weight kg (empty = unlimited)", "maxWeightKg", "container.maxWeightKg", { inputMode: "decimal" })}
             </div>
           )}
