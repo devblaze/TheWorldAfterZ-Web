@@ -8,9 +8,9 @@
 #
 # Trigger: workflow_run only, after CI completes. pull_request_target is NOT used:
 # since 2 Dec 2026 GitHub fails it at startup in public repos that have no Actions
-# policy for it, and this repo must not depend on a repo setting. Adding or removing
-# the `automerge` label re-runs CI (ci.yml listens to `labeled`/`unlabeled`), and the
-# CI completion starts this workflow, which reads the label from the API.
+# policy for it, and this repo must not depend on a repo setting. Adding the
+# `automerge` label re-runs CI (ci.yml listens to `labeled`; removing a label does not
+# run CI), and the CI completion starts this workflow, which reads the label from the API.
 #
 # Pwn-request rule: never check out or execute files from the PR (including
 # forks). workflow_run always uses the workflow file on the default branch, and the
