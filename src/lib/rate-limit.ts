@@ -124,6 +124,23 @@ export const limitBugReportGrant = (userId: string) => {
   return rateLimit(bugReportGrantAccountKey(userId), l.account, l.windowMs).then((ok) => gate(ok, l.windowMs));
 };
 
+// Admin item catalog routes, per signed-in user, counted after the auth check and before validation. Every route
+// counts in `mutate`; publish, rollback, seed and Save-and-publish also count in `publish`.
+export const ADMIN_ITEM_LIMITS = {
+  mutate: { account: 30, windowMs: MIN },
+  publish: { account: 6, windowMs: MIN },
+} as const;
+export const adminItemsKey = (kind: keyof typeof ADMIN_ITEM_LIMITS, userId: string) => `admin-items-${kind}:acct:${userId}`;
+
+/** Per-user gate for the admin item routes; `publishing` also checks the stricter publish bucket. */
+export async function limitAdminItems(userId: string, publishing = false): Promise<Gate> {
+  const m = ADMIN_ITEM_LIMITS.mutate;
+  if (!(await rateLimit(adminItemsKey("mutate", userId), m.account, m.windowMs))) return gate(false, m.windowMs);
+  if (!publishing) return { ok: true };
+  const p = ADMIN_ITEM_LIMITS.publish;
+  return gate(await rateLimit(adminItemsKey("publish", userId), p.account, p.windowMs), p.windowMs);
+}
+
 export const LIMITS = {
   login: { ip: 20, account: 5, windowMs: MIN15 },
   register: { ip: 5, account: 3, windowMs: HOUR },

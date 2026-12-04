@@ -23,6 +23,7 @@ const { prisma } = await import("@/lib/db");
 const { sha256 } = await import("@/lib/crypto");
 const { SERVER_LIMITS, heartbeatKey } = await import("@/lib/servers");
 const { signAccessToken } = await import("@/lib/launcher/jwt");
+const { adminItemsKey } = await import("@/lib/rate-limit");
 const catalog = await import("@/lib/items/catalog");
 const { ItemFields } = await import("@/lib/items/schema");
 const { activeServerCapabilities, unusedFields } = await import("@/lib/items/capabilities");
@@ -73,7 +74,11 @@ async function wipeCatalog() {
 
 let owner: User, site: User, envAdmin: User, player: User;
 let A: Server, B: Server, Disabled: Server;
-const rateKeys = () => serverIds.flatMap((id) => [heartbeatKey(id), `${SERVER_LIMITS.items.prefix}:${id}`]);
+const rateKeys = () => [
+  ...serverIds.flatMap((id) => [heartbeatKey(id), `${SERVER_LIMITS.items.prefix}:${id}`]),
+  // Per-user admin item limits (tested in items-admin.int.ts); reset per test so this file's owner calls never hit them.
+  ...[owner, envAdmin, site, player].filter(Boolean).flatMap((u) => [adminItemsKey("mutate", u.id), adminItemsKey("publish", u.id)]),
+];
 
 beforeAll(async () => {
   await wipeCatalog();

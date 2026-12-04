@@ -1,7 +1,8 @@
 # TWAZ item catalog: contract v1 (TWAZ-105 web, TWAZ-104 game)
 
-Status: signed off by Lead for Nick on 2026-12-04 23:43 (Athens). Unity Developer's answers to section 9 are still pending;
-everything they may change lives in `src/lib/items/schema.ts` (`ITEM_LIMITS`, enums) and `src/lib/items/capabilities.ts`.
+Status: signed off by Lead for Nick on 2026-12-04 23:43 (Athens). Unity Developer confirmed it against game main 3dfae383
+on 2026-12-04 (TWAZ-104, game PR #180 `docs/items/CONTRACT_ANSWERS.md`); the confirmed rules are in section 11 and are
+applied from PR 2 on. Limits and game rules live in `src/lib/items/schema.ts`, capability names in `src/lib/items/capabilities.ts`.
 Seed: `src/lib/items/seed.v1.json` (67 items). Implementation: PR 1 = models, validation, seed import, server endpoint,
 heartbeat fields, owner-only publish/rollback API; PR 2 = draft edit UI and routes; PR 3 = versions/publish/rollback UI.
 
@@ -96,13 +97,13 @@ Sources read (read-only, API/sparse, no clones):
 {
   "schemaVersion": 1,          // integer. Bumped only on breaking shape changes. Unknown higher value: the game must refuse the payload and keep its current catalog.
   "version": 7,                // integer, published catalog version, strictly increasing (also rollback = new higher version). Equals heartbeat itemsVersion.
-  "hash": "9f2c...64 hex",     // sha256 of the canonical JSON of {schemaVersion, settings, items}. Lets the game compare/log/sync clients by hash. The HTTP ETag is a separate strong ETag of the whole body.
+  "hash": "9f2c...64 hex",     // sha256 hex of the canonical JSON of {schemaVersion, settings, items}, pinned in 3.6. The game recomputes it and rejects a mismatch. The HTTP ETag is a separate strong ETag of the whole body.
   "publishedAt": "2026-12-04T21:40:00.000Z",   // ISO UTC
   "settings": {                // optional block, see 3.4
     "barePockets": { "w": 2, "h": 2 },
     "maxClothingInsulationC": 30,
-    "baseCarryKg": null,
-    "baseSlots": null
+    "baseCarryKg": 25,
+    "baseSlots": 18
   },
   "items": [ /* sorted by netIndex ascending, disabled items INCLUDED */ ]
 }
@@ -114,21 +115,21 @@ Sources read (read-only, API/sparse, no clones):
   "id": "cloth_backpack_large",        // string ^[a-z][a-z0-9_]{1,47}$, immutable, unique
   "netIndex": 31,                      // integer 0..32766, immutable, unique, append-only (see 3.5)
   "enabled": true,                     // false = "disabled": id and netIndex stay resolvable; see Q9 for what the game does
-  "displayName": "Hiking Backpack",    // string 1..64
-  "description": "",                   // string 0..400, "" allowed (never null)
-  "category": "clothing",              // weapon|ammo|food|water|medical|material|tool|throwable|clothing|attachment
-  "weightKg": 1.5,                     // number 0..1000, max 3 decimals, per unit
-  "stackMax": 1,                       // integer 1..9999
-  "size": { "w": 4, "h": 3 },          // integer 1..12 each; inventory footprint
+  "displayName": "Hiking Backpack",    // string 1..48 (tooltip title wraps beyond that)
+  "description": "",                   // string 0..400, "" allowed (never null); line breaks (\n) allowed, no other control characters
+  "category": "clothing",              // weapon|ammo|food|water|medical|material|tool|throwable|clothing|attachment; weapon = the 8 baked weapons only (11)
+  "weightKg": 1.5,                     // number 0..200, max 3 decimals, per unit
+  "stackMax": 1,                       // integer 1..999 (hotbar shows 3 digits)
+  "size": { "w": 4, "h": 3 },          // integer 1..12 each; inventory footprint; publish warns above 8 (UI tuned for 6x4)
   "handsOnly": false,
-  "durabilityMax": null,               // integer 1..32767 | null (null = no durability)
+  "durabilityMax": null,               // integer 1..32767 | null (null = no durability); 1000 for torches and NVG in v1 (11)
   "wearable": {                        // object | null (null = not wearable)
     "slot": "back",                    // head|body|legs|feet|back|hands
     "insulationC": 0,                  // number 0..30, degrees C of cold resistance while worn
-    "waterproofing": null,             // number 0..1 | null. NEW, not in game today (null = unknown/none)
-    "wetnessAbsorption": null,         // number >= 0 | null. NEW, not in game today
+    "waterproofing": null,             // number 0..1 | null (null = 0). Scales weather soak only (11)
+    "wetnessAbsorption": null,         // number >= 0 | null. Reserved: accepted, ignored by the game in v1
     "carryBonusKg": 25,                // number 0..1000
-    "slotBonus": 12                    // integer 0..64
+    "slotBonus": 12                    // integer 0..64. Legacy (flat Main inventory): read-only, copied through, 0 for new items; removed in schemaVersion 2
   },
   "container": { "w": 4, "h": 3, "maxWeightKg": null },  // object | null. Worn grid (backpack/shirt/pants). w,h integer 1..10. maxWeightKg number | null (null = unlimited, today's behaviour). Requires wearable != null.
   "ammoType": null,                    // string 1..16 | null (calibre, e.g. "9mm", ".357")
@@ -140,21 +141,35 @@ Nullable rules: every key is always present (no omitted keys); `null` means "gam
 
 ### 3.3 Effects (typed list, discriminated by `type`, at most one entry per type, order irrelevant and sorted by type)
 ```jsonc
-{ "type": "food",  "amount": 35 }                       // hunger points restored, 0 < amount <= 1000
-{ "type": "water", "amount": 40 }                       // thirst points restored (also cools), 0 < amount <= 1000
-{ "type": "heal",  "amount": 15 }                       // HP healed, 0 < amount <= 1000 (UI shows words, never the number)
-{ "type": "warmth", "amount": 5 }                       // degrees C restored when cold, 0 < amount <= 30 (consumables only)
-{ "type": "stop_bleeding", "levels": 1, "chance": 0.5 } // integer levels 1..5, chance 0 < chance <= 1 (server RNG; used up either way)
+{ "type": "food",  "amount": 35 }                       // hunger points restored, 0 < amount <= 100
+{ "type": "water", "amount": 40 }                       // thirst points restored (also cools), 0 < amount <= 100
+{ "type": "heal",  "amount": 15 }                       // HP healed, 0 < amount <= 100 (UI shows words, never the number)
+{ "type": "warmth", "amount": 5 }                       // degrees C restored when cold, 0 < amount <= 30 (consumables only, never clothing)
+{ "type": "stop_bleeding", "levels": 1, "chance": 0.5 } // integer levels 1..3 (Bleeding.MaxLevel), chance 0 < chance <= 1 (server RNG; used up either way)
 ```
-New effect types can be added without a `schemaVersion` bump only if the game ignores unknown `type`s; proposal: the game MUST ignore unknown effect types and log once (Q12).
+The game ignores an unknown effect `type` (drops that effect, logs once), so new types need no `schemaVersion` bump.
 
-### 3.4 `settings` (optional block, proposal)
-Things the game keeps in code or the player prefab that are about "container slot counts" without being an item: `barePockets` (2x2, verified const), `maxClothingInsulationC` (30, verified const), `baseCarryKg` and `baseSlots` (prefab-serialized, unverified, so null in the seed). If Unity does not want these editable, drop the block (Q8).
+### 3.4 `settings`
+- `barePockets` `{w,h}` 1..6 each (2x2 today), editable.
+- `maxClothingInsulationC` 0..60 (30 today, `ClothingRules.MaxWarmth`), editable; caps the worn total.
+- `baseCarryKg` 5..200 (25, `Player.prefab:9188-9189`), editable. Real carry = `baseCarryKg` + sum of worn `carryBonusKg`.
+- `baseSlots` (18): legacy flat inventory, read-only (a settings save that changes it is refused 422 `locked`).
 
 ### 3.5 Identity rules
 - `id` and `netIndex` are assigned at create and never change, never reused, never deleted. "Delete" does not exist, only `enabled: false`.
 - The website allocates `netIndex = max(netIndex) + 1` inside the create transaction (unique constraint). The seed carries the current ItemDatabase list index.
-- `netIndex` is a `short` on the wire, so max 32766 (-1 is the empty marker in `NetItemStack.Empty`).
+- `netIndex` is a `short` on the wire, so max 32766 (-1 is the empty marker in `NetItemStack.Empty`); create answers 409 `catalog_full` past that. Contiguous 0..N-1, append-only (rows are never deleted).
+
+### 3.6 Canonical hash (pinned; the game recomputes it)
+`hash = sha256_hex(UTF-8 bytes of canonical({schemaVersion, settings, items}))`, `version` and `publishedAt` excluded (a rollback re-publishes the same content with the same hash). Canonical form:
+- object keys sorted by Unicode code point; no whitespace; `null` values kept; `_`-prefixed keys dropped;
+- arrays keep their order: `items` sorted by `netIndex`, each item's `effects` sorted by `type` (the stored form);
+- numbers in shortest round-trip form (ECMAScript `Number#toString`, as `JSON.stringify`): integers without `.0` (`25`, not `25.0`), `0.4`, `1.25`;
+- strings as `JSON.stringify` writes them: `"` and `\` escaped, `\n` for a line break, everything else (including non-ASCII) as raw UTF-8. The schema allows no other control characters, so no other escapes occur.
+
+Test vectors (both in `tests/items-rules.test.ts`):
+1. Two items (food with escaped quotes, a line break and non-ASCII; a disabled jacket with nulls): canonical string in the test, `hash = 60afdd493d07abd3c649cbc19efc47eabff1596003555c96be6b2da8d6521a9e`.
+2. The committed seed (67 items, settings 2x2 / 30 / 25 / 18): `hash = ed39051e78f2b5d9ba36e7e9c6bff6f8d47e5131ad0e71d774838d82b3d011a5`, the same value game PR #180's `item-definitions.seed.json` carries. The integration test checks the served `hash` after a seed import equals it.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -162,9 +177,9 @@ Things the game keeps in code or the player prefab that are about "container slo
 
 **Recommendation: heartbeat version piggyback + ETag pull; no new command type.** It is the pattern the game already runs for roster/bans/commands.
 1. Start-up: after the first successful heartbeat (or before it, the endpoint is independent), the server calls `GET /api/servers/{id}/items`, validates (schemaVersion, per-item rules in section 5), applies, caches the last good payload to disk, and remembers `version` and ETag. If 404/401/5xx/invalid: use the cached payload, else baked ScriptableObject defaults, and retry with backoff (honor `Retry-After`). Never crash the server.
-2. Runtime: heartbeat 200 gains one integer, `itemsVersion` (latest published version, 0 = none). When it differs from the loaded `version`, the server immediately re-pulls with `If-None-Match`. Plus a full refresh every 60 s with `If-None-Match` as a safety net (same cadence as the other three resources). Admin clicks Publish -> every server has it within one heartbeat (<= 10 s).
+2. Runtime: heartbeat 200 gains one integer, `itemsVersion` (latest published version, 0 = none). When it differs from the loaded `version`, the server immediately re-pulls with `If-None-Match`. Plus a full refresh every 60 s with `If-None-Match` as a safety net (same cadence as the other three resources). Admin clicks Publish -> every server has it within one heartbeat (the game heartbeats every 30 s).
 3. Ack for the admin UI: the server adds an optional `items_version` (int, the `version` it has loaded) to the heartbeat body. The website stores `OfficialServer.itemsVersionApplied` and the Items page shows "server X on v7 / behind (v6)". This replaces the command-ack for visibility.
-4. Capabilities: the server adds an optional `capabilities` array (each `^[a-z0-9][a-z0-9_.:-]{0,63}$`, max 64) to the heartbeat body; stored sorted and unique in `OfficialServer.capabilities`. Proposed names (pending Unity): `items.v1` (loads catalog schema 1), `items.waterproofing`, `items.wetness_absorption`, `items.container_max_weight`. A field whose capability no ACTIVE server (heartbeat within 24 h) reports is labelled "not used in game yet".
+4. Capabilities: the server adds an optional `capabilities` array (each `^[a-z0-9][a-z0-9_.:-]{0,63}$`, max 64) to the heartbeat body; stored sorted and unique in `OfficialServer.capabilities`. Names (confirmed by Unity): `items.v1` (loads catalog schema 1, sent first), `items.waterproofing`, `items.wetness_absorption`, `items.container_max_weight` (each sent only once the game applies that field). The admin labels a field "not used in game yet" unless an online server (ACTIVE, heartbeat within 90 s) reports its capability.
 5. For both heartbeat fields: absent = stored value unchanged; absent after a restart (new `instance_nonce`) = reset (`itemsVersionApplied` null, `capabilities` empty), the same rule as `playerAccountIds`. Heartbeat 200 adds `itemsVersion` (latest published version, 0 before the first publish).
 6. Last good catalog: see section 0. The website never sends a partial catalog: every 200 is one complete immutable published version.
 
@@ -178,9 +193,10 @@ Why not the command channel: `ServerCommand` is built for per-player, 5-minute-T
 
 Per item:
 - `id` regex above, immutable after create; `netIndex` server-assigned, never accepted from the form after create.
-- `displayName` 1..64 trimmed, no control characters; `description` 0..400.
+- `displayName` 1..48 trimmed, no control characters; `description` 0..400, no control characters except `\n`.
 - Numeric ranges as in 3.2; all finite; `weightKg` rounded to 3 decimals; ints are ints.
-- `container` requires `wearable`; `grantsMod` requires category `attachment`; `ammoType` only for categories `weapon`/`ammo` (warn otherwise); non-empty `effects` only for categories `food`/`water`/`medical` (the game's `Consumable` set); `effects[warmth]` not allowed on a wearable.
+- `container` requires `wearable`; `grantsMod` requires category `attachment`; `ammoType` only for categories `weapon`/`ammo` (warn otherwise); non-empty `effects` only for categories `food`/`water`/`medical` (the game's `Consumable` set); `effects[warmth]` not allowed on a wearable or clothing.
+- Edit locks (422 `locked`, with `issues` on the fields): a weapon's category and every weapon field except size, weightKg, stackMax, durabilityMax, ammoType; `wearable.slotBonus` on any item. Create refuses category `weapon` and a non-zero `slotBonus`.
 - `wearable.slot` set only for category `clothing` or an item the game already equips (warn).
 - `handsOnly` implies `stackMax = 1`.
 - `size` must fit at least one enabled container grid unless `handsOnly` (rotation allowed), checked at publish as a warning.
@@ -188,6 +204,8 @@ Catalog (publish gate, any error blocks publish):
 - unique `id`, unique `netIndex`, `netIndex` set is contiguous 0..N-1 (matches the game's list), `N <= 32767`.
 - no existing `id`/`netIndex` pair changed since the previous published version; no item removed.
 - every wearable `insulationC` <= `settings.maxClothingInsulationC`.
+- category `weapon` exactly for the 8 baked weapons (`weapon_pistol`, `weapon_revolver`, `weapon_shotgun_pump`, `weapon_rifle_hunting`, `weapon_ak`, `weapon_knife`, `weapon_bat`, `weapon_axe`).
+- `durabilityMax == 1000` for `tool_flashlight_penlight`, `tool_flashlight_standard`, `tool_flashlight_tactical` and `cloth_nvg` (battery drain uses the constant 1000 units until the game reads the definition).
 - payload <= 1 MiB.
 Concurrency: edit forms carry `expectedRev`; a stale save gets 409 with the current values (optimistic lock, plus `FOR UPDATE` on the item row in the transaction).
 
@@ -291,12 +309,13 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 - 67 items, in `ItemDatabase.asset` order (`netIndex` 0..66), generated from the committed `.asset` files at game main `3dfae3834303edace02a7931dfb8f54fc6dc898a`, each item with a `_source` path.
 - Source: `Assets/_Project/Data/Items/ItemDatabase.asset` (order), `Assets/_Project/Data/Items/*.asset` (66 definitions) and `Assets/_Project/Data/Weapon_Pistol.asset` (netIndex 0).
 - Checked against the section 5 rules with a script: 0 violations (all ids/netIndex unique and contiguous, every non-hands-only item fits some container grid).
-- Never invented: `waterproofing`, `wetnessAbsorption` (all 20 wearables) and `container.maxWeightKg` (all containers) are null; `settings.baseCarryKg/baseSlots` null. Weapon combat stats and art/presentation fields are not in the seed.
+- Never invented: `waterproofing`, `wetnessAbsorption` (all 20 wearables) and `container.maxWeightKg` (all containers) are null. Weapon combat stats and art/presentation fields are not in the seed.
+- PR 2: 15 descriptions replaced with game PR #180's `docs/items/item-definitions.seed.json` (YAML line wraps and quotes fixed; diffed: only those 15 `description` values differ), and `settings.baseCarryKg` 25 / `baseSlots` 18 from the player prefab.
 - Mapping notes for the importer are in the seed's `_mapping`.
 
 ---------------------------------------------------------------------------------------------------
 
-## 9. Open questions for Unity Developer (TWAZ-104)
+## 9. Open questions for Unity Developer (TWAZ-104): answered, see section 11
 
 1. Client sync: your TWAZ-104 plan says "client sync by hash + full payload on join". Confirm: the website serves only the dedicated server; the server sends clients the catalog (or a diff) over netcode keyed by `hash`; clients never contact the website and never hold a server secret. Which fields do clients need (UI grid sizes, tooltip numbers, drag prediction in `InventoryRules`)? Should `hash` cover exactly `{schemaVersion, settings, items}` as proposed?
 2. `netIndex`: confirm it is the index in `ItemDatabase.items` (short, append-only) and the website may allocate `max+1` for items created in the admin UI. How do older client builds treat an index they don't have (reject join via `build_family`/`protocol_version` bump, or ignore)? Is an item created on the website with no art/prefab OK (placeholder tile/box as `ItemDefinition` says)?
@@ -316,3 +335,16 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 - Site admins or owner only for Publish/Rollback and Seed import?
 - Is a draft/publish split wanted, or save-and-live per edit? (Proposed: draft + one Publish with a change note, so a half-edited catalog never reaches servers, plus a "Save and publish" shortcut.)
 - OK to deviate from `/api/server/items` to `/api/servers/{id}/items` (reuses auth/limits/proxy)?
+
+---------------------------------------------------------------------------------------------------
+
+## 11. Unity Developer's answers (game main 3dfae383, applied in PR 2)
+Full text: game PR #180 `docs/items/CONTRACT_ANSWERS.md`. The 9 PR 1 assumptions are confirmed; changes applied:
+- `netIndex`: int16, append-only, allocated max+1 <= 32766, contiguous 0..N-1. Unchanged from PR 1 (now with a `catalog_full` error).
+- Limits: `stackMax` 1..999 (was 9999), `displayName` 1..48 (was 64), `weightKg` 0..200 (was 1000), effect amounts <= 100 (was 1000), bleed levels 1..3 (was 5), size warn above 8. Settings ranges as in 3.4.
+- Publish checks: no warmth effect on clothing; torches and NVG keep `durabilityMax == 1000`; category `weapon` is fixed to the 8 baked weapons; weapons edit only size, weight, stack, durability and ammoType.
+- `baseSlots` and `slotBonus` are read-only (legacy flat inventory). Seed settings `baseCarryKg` 25, `baseSlots` 18.
+- `wetnessAbsorption` >= 0 accepted, ignored by the game in v1. Waterproofing: worn coverage-weighted `W = 0.40 body + 0.30 legs + 0.15 head + 0.15 feet`, scales weather soak only.
+- Hash pinned (3.6) with test vectors; the PR 1 hash function already produced these bytes except for a description containing a tab or CR (the seed hash is the same `ed39051e...`); PR 2 makes the rule explicit (code-point key order, `_` keys dropped, items sorted by netIndex) and forbids control characters other than `\n` in descriptions so the C# escaping matches.
+- Game side: one invalid item, an unknown enum string, a higher `schemaVersion` or an `id`/`netIndex` pair that disagrees with the baked database rejects the whole payload (keeps the last good catalog: memory, then `<save dir>/items/catalog.json`, then baked). Unknown keys and effect types are ignored and logged once. Disabled items stay in the payload; they stop new spawns only.
+

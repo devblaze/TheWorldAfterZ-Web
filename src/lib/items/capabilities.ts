@@ -3,7 +3,8 @@ import type { Prisma } from "@prisma/client";
 /**
  * Capabilities a dedicated server reports in its heartbeat (`capabilities`, optional string array), stored on
  * OfficialServer.capabilities. The admin UI uses them to label catalog fields the game does not use yet.
- * The names are a proposal pending Unity Developer (TWAZ-104); keep them here only.
+ * Names confirmed by Unity Developer (TWAZ-104): the game sends items.v1 first and each field capability only once it
+ * applies that field. Keep them here only.
  */
 export const CAPABILITY = /^[a-z0-9][a-z0-9_.:-]{0,63}$/;
 export const CAPABILITIES_MAX = 64;
