@@ -12,9 +12,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# No `concurrency` block on purpose. CI must never cancel a run on the same head: a
+# label-triggered run and a rerun (or a push and a label) can overlap, and a cancelled
+# required check blocks auto-merge. A group with cancel-in-progress: false is not enough
+# either, because GitHub still cancels an already *pending* run in the group when a newer
+# one queues. Overlapping runs simply both finish; automerge.sh judges each required
+# check by its most recently started run on the exact head SHA.
 
 permissions:
   contents: read
