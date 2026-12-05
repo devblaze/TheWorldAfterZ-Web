@@ -44,6 +44,7 @@ The pipeline landed on `main` in [PR #20](https://github.com/devblaze/TheWorldAf
 
 The post-merge workflow_dispatch path for CI and prod-smoke was verified on 30 November 2026 (Europe/Athens).
 The `automerge` label-before-CI path (label added while CI is still running, no manual rerun) was verified on 5 December 2026 (Europe/Athens).
+The `automerge` label-after-CI path (label added after CI is green, no manual rerun) was verified on 5 December 2026 (Europe/Athens).
 
 ## Post-deploy prod smoke
 
