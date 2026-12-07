@@ -37,8 +37,8 @@ describe("canonical catalog hash (test vectors for the game)", () => {
     expect(catalogHash(vector)).toBe("60afdd493d07abd3c649cbc19efc47eabff1596003555c96be6b2da8d6521a9e");
   });
 
-  it("vector 2: the committed seed hashes to the value the game computed for PR #180's seed", () => {
-    expect(catalogHash(seeded())).toBe("ed39051e78f2b5d9ba36e7e9c6bff6f8d47e5131ad0e71d774838d82b3d011a5");
+  it("vector 2: the committed seed hashes to the value the game computed at 51e23691 (TWAZ-112, PR #183)", () => {
+    expect(catalogHash(seeded())).toBe("ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f");
   });
 
   it("sorts items by netIndex, drops _ keys, ignores version/publishedAt, sorts keys by code point", () => {
@@ -71,6 +71,24 @@ describe("limits confirmed by Unity", () => {
     const med = { ...food, category: "medical" };
     expect(ItemFields.safeParse({ ...med, effects: [{ type: "stop_bleeding", levels: 3, chance: 1 }] }).success).toBe(true);
     expect(ItemFields.safeParse({ ...med, effects: [{ type: "stop_bleeding", levels: 4, chance: 1 }] }).success).toBe(false);
+  });
+
+  it("hydration (water effect) is -100..100 and never 0; food/heal stay 0 < amount <= 100", () => {
+    const water = (amount: number) => ItemFields.safeParse({ ...food, effects: [{ type: "water", amount }] }).success;
+    for (const v of [-100, -5, 4, 100]) expect(water(v)).toBe(true);
+    for (const v of [0, -0, -100.5, 100.5, 101, -101]) expect(water(v)).toBe(false);
+    const med = { ...food, category: "medical" };
+    for (const type of ["food", "heal"]) for (const amount of [0, -5, 100.5]) expect(ItemFields.safeParse({ ...med, effects: [{ type, amount }] }).success).toBe(false);
+    expect(ItemFields.safeParse({ ...food, effects: [{ type: "food", amount: 20 }, { type: "water", amount: -5 }] }).success).toBe(true);
+    expect(ItemFields.safeParse({ ...med, effects: [{ type: "heal", amount: 15 }, { type: "water", amount: 10 }] }).success).toBe(true);
+    expect(ItemFields.safeParse({ ...food, effects: [{ type: "water", amount: 10 }, { type: "water", amount: -5 }] }).success).toBe(false);
+  });
+
+  it("seed hydration defaults: salty jerky dries you out, water items unchanged", () => {
+    const water = (id: string) => byId(seeded(), id).effects.find((e) => e.type === "water");
+    expect([water("food_canned"), water("food_canned_large"), water("food_meat_raw"), water("food_jerky")].map((e) => e && "amount" in e && e.amount)).toEqual([10, 15, 4, -5]);
+    expect(byId(seeded(), "food_jerky").effects.map((e) => e.type)).toEqual(["food", "water"]);
+    expect(seeded().items.filter((i) => i.category === "water").every((i) => i.effects.length === 1 && i.effects[0].type === "water")).toBe(true);
   });
 
   it("netIndex is int16 0..32766 (-1 is the wire's empty slot)", () => {

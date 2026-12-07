@@ -6,7 +6,7 @@ import { button, buttonSecondary, input, Notice } from "@/components/ui";
 import {
   CREATE_CATEGORIES, editableFor, EMPTY_FORM, errorMessage, fromForm, issuesByField, toForm, type EffectRow, type ItemForm,
 } from "@/lib/items/form";
-import { CATEGORIES, EFFECT_TYPES, EQUIP_SLOTS, ITEM_LIMITS, MODS, type CatalogItem } from "@/lib/items/schema";
+import { CATEGORIES, CONSUMABLE_CATEGORIES, EFFECT_TYPES, EQUIP_SLOTS, ITEM_LIMITS, MODS, type CatalogItem } from "@/lib/items/schema";
 
 type Props = {
   /** null = create. */
@@ -35,7 +35,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
   const set = <K extends keyof ItemForm>(k: K, v: ItemForm[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     // Clear that field's error as soon as it is edited.
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([p]) => !p.startsWith(String(k)) && !fieldKeys(k).some((x) => p === x || p.startsWith(`${x}.`)))));
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([p]) => !p.startsWith(String(k)) && !fieldKeys(k, form.effects.length).some((x) => p === x || p.startsWith(`${x}.`)))));
   };
   const setEffect = (i: number, patch: Partial<EffectRow>) => {
     set("effects", form.effects.map((e, j) => (j === i ? { ...e, ...patch } : e)));
@@ -46,16 +46,17 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
     setBusy(true);
     setMessage(null);
     setErrors({});
+    const fields = fromForm(form);
     const body = create
-      ? { id: id.trim(), fields: fromForm(form), ...(publish ? { publish: true, note: note || undefined } : {}) }
-      : { expectedRev: rev, fields: fromForm(form), ...(publish ? { publish: true, note: note || undefined } : {}) };
+      ? { id: id.trim(), fields, ...(publish ? { publish: true, note: note || undefined } : {}) }
+      : { expectedRev: rev, fields, ...(publish ? { publish: true, note: note || undefined } : {}) };
     const res = await fetch(create ? "/api/admin/items" : `/api/admin/items/${encodeURIComponent(item!.id)}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     }).catch(() => null);
     setBusy(false);
     const data = res ? await res.json().catch(() => null) : null;
     if (!res || !res.ok) {
-      setErrors(issuesByField(data?.issues));
+      setErrors(issuesByField(data?.issues, fields));
       if (data?.error === "stale") setStale({ current: data.current, rev: data.rev });
       setMessage({ kind: "error", text: res ? errorMessage(res.status, data) : "Network error. Nothing was saved." });
       return;
@@ -154,7 +155,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
           {form.effects.map((e, i) => (
             <div key={i} className="flex flex-wrap items-end gap-2">
               <select className={`${input} w-40`} value={e.type} disabled={!can("effects")} onChange={(ev) => setEffect(i, { type: ev.target.value as EffectRow["type"] })}>
-                {EFFECT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {EFFECT_TYPES.filter((t) => t !== "water").map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
               {e.type === "stop_bleeding" ? (
                 <>
@@ -170,6 +171,15 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
           ))}
           {can("effects") && <button type="button" className="text-sm underline" onClick={() => set("effects", [...form.effects, { type: "food", amount: "", levels: "", chance: "" }])}>add effect</button>}
           {err("effects")}
+          {CONSUMABLE_CATEGORIES.includes(form.category) && (
+            <label className="block text-sm">
+              Hydration{lockTag("effects")}
+              <input className={`${input} w-28 ${errors.hydration ? "border-red-600" : ""}`} inputMode="decimal" value={form.hydration} disabled={!can("effects")} aria-invalid={!!errors.hydration}
+                onChange={(e) => set("hydration", e.target.value)} />
+              <span className="block text-xs text-stone-500">Thirst points of the 100-point bar, per whole item. Sips and bites apply it pro rata. Positive hydrates; negative dries you out (jerky is -5). Leave empty for none. Range is -100 to 100, never exactly 0.</span>
+              {err("hydration")}
+            </label>
+          )}
         </fieldset>
 
         <fieldset className="space-y-2 rounded border border-stone-800 p-3">
@@ -221,12 +231,13 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
   );
 }
 
-/** Error paths a form key covers (sizeW -> size.w, insulationC -> wearable.insulationC, ...). */
-function fieldKeys(k: keyof ItemForm): string[] {
+/** Error paths a form key covers (sizeW -> size.w, insulationC -> wearable.insulationC, ...); fromForm appends water after the effect rows. */
+function fieldKeys(k: keyof ItemForm, effectRows: number): string[] {
   const map: Partial<Record<keyof ItemForm, string[]>> = {
     sizeW: ["size.w", "size"], sizeH: ["size.h", "size"], slot: ["wearable.slot"], insulationC: ["wearable.insulationC"], waterproofing: ["wearable.waterproofing"],
     wetnessAbsorption: ["wearable.wetnessAbsorption"], carryBonusKg: ["wearable.carryBonusKg"], hasWearable: ["wearable", "container"], hasContainer: ["container"],
     containerW: ["container.w", "container"], containerH: ["container.h", "container"], maxWeightKg: ["container.maxWeightKg"], effects: ["effects"],
+    hydration: ["hydration", `effects.${effectRows}.amount`, `effects.${effectRows}`],
   };
   return map[k] ?? [String(k)];
 }

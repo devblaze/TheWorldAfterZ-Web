@@ -23,7 +23,7 @@ const { SERVER_LIMITS } = await import("@/lib/servers");
 const { ADMIN_ITEM_LIMITS, adminItemsKey } = await import("@/lib/rate-limit");
 const catalog = await import("@/lib/items/catalog");
 const { unusedOnline, listItems, itemWithHistory } = await import("@/lib/items/admin-view");
-const { revisionDiff } = await import("@/lib/items/form");
+const { fromForm, revisionDiff, toForm } = await import("@/lib/items/form");
 const seedRoute = await import("@/app/api/admin/items/seed/route");
 const publishRoute = await import("@/app/api/admin/items/publish/route");
 const createRoute = await import("@/app/api/admin/items/route");
@@ -33,7 +33,7 @@ const enableRoute = await import("@/app/api/admin/items/[id]/enable/route");
 const itemsRoute = await import("@/app/api/servers/[id]/items/route");
 
 const BASE = process.env.AUTH_URL!;
-const SEED_HASH = "ed39051e78f2b5d9ba36e7e9c6bff6f8d47e5131ad0e71d774838d82b3d011a5";
+const SEED_HASH = "ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f";
 const emails: string[] = [];
 const serverIds: string[] = [];
 type User = { id: string };
@@ -125,12 +125,13 @@ const getItems = async (s: { id: string; secret: string }) => {
 };
 
 describe("pinned catalog hash, end to end", () => {
-  it("the served hash of the imported seed equals the game's value for PR #180's seed", async () => {
+  it("the served hash of the imported seed equals the game's value at 51e23691 (TWAZ-112, PR #183)", async () => {
     const s = await makeServer();
     const body = await (await getItems(s)).json();
     expect(body.hash).toBe(SEED_HASH);
     expect(body.settings).toEqual({ barePockets: { w: 2, h: 2 }, maxClothingInsulationC: 30, baseCarryKg: 25, baseSlots: 18 });
     expect(body.items.find((i: { id: string }) => i.id === "cloth_nvg").description).not.toMatch(/^'/);
+    expect(body.items.find((i: { id: string }) => i.id === "food_jerky").effects).toEqual([{ type: "food", amount: 20 }, { type: "water", amount: -5 }]);
   });
 });
 
@@ -203,6 +204,31 @@ describe("update", () => {
     expect(b.fields).toEqual(expect.arrayContaining(["category", "displayName"]));
     expect(b.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(["fields.category", "fields.displayName"]));
     expect((await current("weapon_rifle_hunting")).rev).toBe(rev + 1);
+  });
+
+  it("hydration: -5 / +10 save as the water effect, empty or 0 omits it, 0 / 101 / -101 are 400 and change nothing", async () => {
+    const water = async (id: string) => (await current(id)).fields.effects.find((e) => e.type === "water");
+    const { fields, rev } = await current("med_painkillers");
+    const save = (hydration: string, r: number) => update(site.id, "med_painkillers", { expectedRev: r, fields: fromForm({ ...toForm(fields), hydration }) });
+    expect((await save("-5", rev)).status).toBe(200);
+    expect(await water("med_painkillers")).toEqual({ type: "water", amount: -5 });
+    expect((await save("10", rev + 1)).status).toBe(200);
+    expect((await current("med_painkillers")).fields.effects).toEqual([{ type: "water", amount: 10 }, { type: "heal", amount: 8 }]);
+    for (const amount of [0, 101, -101]) {
+      const b = await expectError(await update(site.id, "med_painkillers", { expectedRev: rev + 2, fields: { ...fields, effects: [...fields.effects, { type: "water", amount }] } }), 400, "invalid input");
+      expect(b.issues.map((i: { path: string }) => i.path)).toContain(`fields.effects.${fields.effects.length}.amount`);
+    }
+    expect((await current("med_painkillers")).rev).toBe(rev + 2);
+    expect(await water("med_painkillers")).toEqual({ type: "water", amount: 10 });
+    expect((await save("0", rev + 2)).status).toBe(200);
+    expect(await water("med_painkillers")).toBeUndefined();
+    expect(await (await save("", rev + 3)).json()).toMatchObject({ rev: rev + 3, changed: [] });
+    const meat = await current("food_meat_raw");
+    expect(meat.fields.effects).toEqual([{ type: "food", amount: 25 }, { type: "water", amount: 4 }]);
+    expect((await update(site.id, "food_meat_raw", { expectedRev: meat.rev, fields: fromForm({ ...toForm(meat.fields), hydration: "" }) })).status).toBe(200);
+    expect((await current("food_meat_raw")).fields.effects).toEqual([{ type: "food", amount: 25 }]);
+    expect((await update(site.id, "food_meat_raw", { expectedRev: meat.rev + 1, fields: fromForm({ ...toForm(meat.fields), hydration: "4" }) })).status).toBe(200);
+    expect((await current("food_meat_raw")).fields.effects).toEqual([{ type: "food", amount: 25 }, { type: "water", amount: 4 }]);
   });
 
   it("wearable.slotBonus is read-only", async () => {
