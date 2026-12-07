@@ -62,6 +62,8 @@ const int = (min: number, max: number) => z.number().int().min(min).max(max);
 const kg = (max: number) => finite(0, max).transform((v) => Math.round(v * 1000) / 1000);
 const text = (min: number, max: number) => z.string().trim().min(min).max(max).regex(NO_CONTROL);
 const amount = (max: number) => z.number().finite().gt(0).max(max);
+/** Thirst points per whole item: negative dries you out (salty food); 0 is "no effect" and must be left out. */
+const hydrationAmount = (max: number) => finite(-max, max).refine((v) => v !== 0, "must not be 0 (leave the effect out instead)");
 
 export const Wearable = z.strictObject({
   slot: z.enum(EQUIP_SLOTS),
@@ -80,7 +82,7 @@ export const Container = z.strictObject({
 
 export const Effect = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("food"), amount: amount(ITEM_LIMITS.effectAmountMax) }),
-  z.strictObject({ type: z.literal("water"), amount: amount(ITEM_LIMITS.effectAmountMax) }),
+  z.strictObject({ type: z.literal("water"), amount: hydrationAmount(ITEM_LIMITS.effectAmountMax) }),
   z.strictObject({ type: z.literal("heal"), amount: amount(ITEM_LIMITS.effectAmountMax) }),
   z.strictObject({ type: z.literal("warmth"), amount: amount(ITEM_LIMITS.warmthEffectMax) }),
   z.strictObject({ type: z.literal("stop_bleeding"), levels: int(1, ITEM_LIMITS.bleedLevelsMax), chance: z.number().finite().gt(0).max(1) }),

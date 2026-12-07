@@ -7,7 +7,7 @@ import { BAKED_WEAPONS, CATEGORIES, type CatalogItem, type Category, type Effect
 export type EffectRow = { type: Effect["type"]; amount: string; levels: string; chance: string };
 export type ItemForm = {
   displayName: string; description: string; category: Category; weightKg: string; stackMax: string; sizeW: string; sizeH: string;
-  handsOnly: boolean; durabilityMax: string; ammoType: string; grantsMod: string; effects: EffectRow[];
+  handsOnly: boolean; durabilityMax: string; ammoType: string; grantsMod: string; effects: EffectRow[]; hydration: string;
   hasWearable: boolean; slot: string; insulationC: string; waterproofing: string; wetnessAbsorption: string; carryBonusKg: string; slotBonus: number;
   hasContainer: boolean; containerW: string; containerH: string; maxWeightKg: string;
 };
@@ -16,7 +16,7 @@ const s = (v: number | null | undefined) => (v === null || v === undefined ? "" 
 
 export const EMPTY_FORM: ItemForm = {
   displayName: "", description: "", category: "material", weightKg: "0.1", stackMax: "1", sizeW: "1", sizeH: "1", handsOnly: false,
-  durabilityMax: "", ammoType: "", grantsMod: "", effects: [],
+  durabilityMax: "", ammoType: "", grantsMod: "", effects: [], hydration: "",
   hasWearable: false, slot: "body", insulationC: "0", waterproofing: "", wetnessAbsorption: "", carryBonusKg: "0", slotBonus: 0,
   hasContainer: false, containerW: "2", containerH: "2", maxWeightKg: "",
 };
@@ -25,9 +25,10 @@ export function toForm(f: ItemFields): ItemForm {
   return {
     displayName: f.displayName, description: f.description, category: f.category, weightKg: s(f.weightKg), stackMax: s(f.stackMax),
     sizeW: s(f.size.w), sizeH: s(f.size.h), handsOnly: f.handsOnly, durabilityMax: s(f.durabilityMax), ammoType: f.ammoType ?? "", grantsMod: f.grantsMod ?? "",
-    effects: f.effects.map((e) => (e.type === "stop_bleeding"
+    effects: f.effects.filter((e) => e.type !== "water").map((e) => (e.type === "stop_bleeding"
       ? { type: e.type, amount: "", levels: s(e.levels), chance: s(e.chance) }
       : { type: e.type, amount: s(e.amount), levels: "", chance: "" })),
+    hydration: s(f.effects.find((e) => e.type === "water")?.amount),
     hasWearable: !!f.wearable, slot: f.wearable?.slot ?? "body", insulationC: s(f.wearable?.insulationC ?? 0), waterproofing: s(f.wearable?.waterproofing),
     wetnessAbsorption: s(f.wearable?.wetnessAbsorption), carryBonusKg: s(f.wearable?.carryBonusKg ?? 0), slotBonus: f.wearable?.slotBonus ?? 0,
     hasContainer: !!f.container, containerW: s(f.container?.w ?? 2), containerH: s(f.container?.h ?? 2), maxWeightKg: s(f.container?.maxWeightKg),
@@ -50,7 +51,10 @@ export function fromForm(f: ItemForm): unknown {
     displayName: f.displayName.trim(), description: f.description.replace(/\r\n?/g, "\n"), category: f.category,
     weightKg: req(f.weightKg), stackMax: req(f.stackMax), size: { w: req(f.sizeW), h: req(f.sizeH) }, handsOnly: f.handsOnly,
     durabilityMax: num(f.durabilityMax), ammoType: str(f.ammoType), grantsMod: str(f.grantsMod),
-    effects: f.effects.map((e) => (e.type === "stop_bleeding" ? { type: e.type, levels: req(e.levels), chance: req(e.chance) } : { type: e.type, amount: req(e.amount) })),
+    effects: [
+      ...f.effects.filter((e) => e.type !== "water").map((e) => (e.type === "stop_bleeding" ? { type: e.type, levels: req(e.levels), chance: req(e.chance) } : { type: e.type, amount: req(e.amount) })),
+      ...(num(f.hydration) === null || num(f.hydration) === 0 ? [] : [{ type: "water", amount: req(f.hydration) }]),
+    ],
     wearable: f.hasWearable
       ? { slot: f.slot, insulationC: req(f.insulationC), waterproofing: num(f.waterproofing), wetnessAbsorption: num(f.wetnessAbsorption), carryBonusKg: req(f.carryBonusKg), slotBonus: f.slotBonus }
       : null,
@@ -61,13 +65,20 @@ export function fromForm(f: ItemForm): unknown {
 export type Issue = { path: string; message: string };
 
 /** API issues ("fields.wearable.insulationC", "id") -> { "wearable.insulationC": "..." } keyed by form path. */
-export function issuesByField(issues: readonly Issue[] | undefined): Record<string, string> {
+export function issuesByField(issues: readonly Issue[] | undefined, fields?: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   for (const i of issues ?? []) {
-    const k = i.path.replace(/^fields\.?/, "") || "_form";
+    const k = hydrationPath(i.path, fields) ?? (i.path.replace(/^fields\.?/, "") || "_form");
     out[k] = out[k] ? `${out[k]}; ${i.message}` : i.message;
   }
   return out;
+}
+
+/** "fields.effects.N(.amount)" -> "hydration" when effect N of the submitted `fields` is the water effect. */
+export function hydrationPath(path: string, fields: unknown): string | null {
+  const m = /^fields\.effects\.(\d+)(\.amount)?$/.exec(path);
+  const effects = (fields as { effects?: { type?: string }[] } | null)?.effects;
+  return m && effects?.[Number(m[1])]?.type === "water" ? "hydration" : null;
 }
 
 /** Human message for an API error body (never echoes the request). */

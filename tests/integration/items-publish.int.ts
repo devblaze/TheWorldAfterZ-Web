@@ -105,7 +105,7 @@ describe("empty catalog", () => {
     const [v] = await view.listVersions();
     v1 = v.version;
     expect(v).toMatchObject({ itemCount: 67, publisher: mail("owner"), restoredFrom: null });
-    expect(v.hash).toBe("ed39051e78f2b5d9ba36e7e9c6bff6f8d47e5131ad0e71d774838d82b3d011a5");
+    expect(v.hash).toBe("ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f"); // game 51e23691 (TWAZ-112)
   });
 });
 
@@ -244,5 +244,22 @@ describe("typed confirms are enforced on the server", () => {
     expect((await raw(seedRoute.POST as never, path, site.id, {})).status).toBe(403);
     expect((await raw(seedRoute.POST as never, path, owner.id, { confirm: "SEED" })).status).toBe(200);
     expect(await prisma.item.count()).toBe(67);
+  });
+});
+
+describe("hydration publish checks", () => {
+  it("a draft whose water amount is 0 or out of range cannot be published; the seed's hydration publishes as is", async () => {
+    const [live] = await view.listVersions();
+    expect(live.hash).toBe("ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f");
+    for (const amount of [0, 101, -101]) {
+      await edit("food_jerky", { effects: [{ type: "food", amount: 20 }, { type: "water", amount }] });
+      expect((await view.publishPreview()).check.errors.join()).toMatch(/food_jerky: effects\.1\.amount/);
+      const r = await publish(owner.id);
+      expect(r.status).toBe(422);
+      expect((await r.json()).error).toBe("invalid_catalog");
+    }
+    expect(await view.listVersions()).toHaveLength(1);
+    await edit("food_jerky", { effects: [{ type: "food", amount: 20 }, { type: "water", amount: -5 }] });
+    expect(await view.publishPreview()).toMatchObject({ upToDate: true, check: { errors: [] } });
   });
 });

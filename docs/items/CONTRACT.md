@@ -142,11 +142,13 @@ Nullable rules: every key is always present (no omitted keys); `null` means "gam
 ### 3.3 Effects (typed list, discriminated by `type`, at most one entry per type, order irrelevant and sorted by type)
 ```jsonc
 { "type": "food",  "amount": 35 }                       // hunger points restored, 0 < amount <= 100
-{ "type": "water", "amount": 40 }                       // thirst points restored (also cools), 0 < amount <= 100
+{ "type": "water", "amount": 40 }                       // hydration: thirst points (also cools), -100 <= amount <= 100, never 0 (see below)
 { "type": "heal",  "amount": 15 }                       // HP healed, 0 < amount <= 100 (UI shows words, never the number)
 { "type": "warmth", "amount": 5 }                       // degrees C restored when cold, 0 < amount <= 30 (consumables only, never clothing)
 { "type": "stop_bleeding", "levels": 1, "chance": 0.5 } // integer levels 1..3 (Bleeding.MaxLevel), chance 0 < chance <= 1 (server RNG; used up either way)
 ```
+Hydration (TWAZ-112, game PR #183) is the `water` entry, not a separate field: thirst points of the 100-point bar per whole item; sips and bites apply it pro rata. Positive hydrates, negative dries you out (salty food: jerky is -5). Any consumable (`food`, `water`, `medical`) may carry it, next to `food` on the same item; a value of 0 or empty means "no effect" and the entry is left out. `food` and `heal` stay strictly positive. Seed defaults (water items unchanged at 40/60/100): canned beans `food_canned` +10, canned stew `food_canned_large` +15, raw meat `food_meat_raw` +4, jerky `food_jerky` -5.
+
 The game ignores an unknown effect `type` (drops that effect, logs once), so new types need no `schemaVersion` bump.
 
 ### 3.4 `settings`
@@ -169,7 +171,7 @@ The game ignores an unknown effect `type` (drops that effect, logs once), so new
 
 Test vectors (both in `tests/items-rules.test.ts`):
 1. Two items (food with escaped quotes, a line break and non-ASCII; a disabled jacket with nulls): canonical string in the test, `hash = 60afdd493d07abd3c649cbc19efc47eabff1596003555c96be6b2da8d6521a9e`.
-2. The committed seed (67 items, settings 2x2 / 30 / 25 / 18): `hash = ed39051e78f2b5d9ba36e7e9c6bff6f8d47e5131ad0e71d774838d82b3d011a5`, the same value game PR #180's `item-definitions.seed.json` carries. The integration test checks the served `hash` after a seed import equals it.
+2. The committed seed (67 items, settings 2x2 / 30 / 25 / 18): `hash = ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f`, the same value the game's seed carries at commit `51e23691` (TWAZ-112, game PR #183: the four hydration defaults in 3.3; before that `ed39051e...`, game PR #180). The integration test checks the served `hash` after a seed import equals it.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -314,6 +316,7 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 - Checked against the section 5 rules with a script: 0 violations (all ids/netIndex unique and contiguous, every non-hands-only item fits some container grid).
 - Never invented: `waterproofing`, `wetnessAbsorption` (all 20 wearables) and `container.maxWeightKg` (all containers) are null. Weapon combat stats and art/presentation fields are not in the seed.
 - PR 2: 15 descriptions replaced with game PR #180's `docs/items/item-definitions.seed.json` (YAML line wraps and quotes fixed; diffed: only those 15 `description` values differ), and `settings.baseCarryKg` 25 / `baseSlots` 18 from the player prefab.
+- TWAZ-112: `water` effects added to `food_canned` (+10), `food_canned_large` (+15), `food_meat_raw` (+4) and `food_jerky` (-5) to match game commit `51e23691` (PR #183).
 - Mapping notes for the importer are in the seed's `_mapping`.
 
 ---------------------------------------------------------------------------------------------------

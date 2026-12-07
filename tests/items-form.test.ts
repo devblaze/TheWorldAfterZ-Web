@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import seed from "@/lib/items/seed.v1.json";
 import { parseSeed, type SeedFile } from "@/lib/items/catalog";
 import {
-  editableFor, EMPTY_FORM, errorMessage, filterItems, fromForm, issuesByField, num, parseFilters, revisionDiff, toForm, CREATE_CATEGORIES,
+  editableFor, EMPTY_FORM, errorMessage, filterItems, fromForm, hydrationPath, issuesByField, num, parseFilters, revisionDiff, toForm, CREATE_CATEGORIES,
 } from "@/lib/items/form";
 import { ItemFields, type CatalogItem } from "@/lib/items/schema";
 
@@ -29,6 +29,19 @@ describe("item form <-> fields", () => {
     expect(r.error!.issues.map((i) => i.path.join("."))).toContain("weightKg");
   });
 
+  it("edits hydration through its own field, never as an effect row", () => {
+    const jerky = toForm(fields(items.find((i) => i.id === "food_jerky")!));
+    expect(jerky.hydration).toBe("-5");
+    expect(jerky.effects.map((e) => e.type)).toEqual(["food"]);
+    const effects = (hydration: string, extra = jerky.effects) => (fromForm({ ...jerky, hydration, effects: extra }) as { effects: unknown[] }).effects;
+    const food = { type: "food", amount: 20 };
+    expect(effects("10")).toEqual([food, { type: "water", amount: 10 }]);
+    expect(effects("10", [...jerky.effects, { type: "water", amount: "40", levels: "", chance: "" }])).toEqual([food, { type: "water", amount: 10 }]);
+    expect(effects("-5")).toEqual([food, { type: "water", amount: -5 }]);
+    for (const h of ["", " ", "0", "0.0"]) expect(effects(h)).toEqual([food]);
+    expect(effects("1x")).toEqual([food, { type: "water", amount: "1x" }]);
+  });
+
   it("normalises CRLF in descriptions and copies slotBonus through", () => {
     const pack = items.find((i) => i.wearable && i.wearable.slotBonus > 0)!;
     const f = fromForm({ ...toForm(fields(pack)), description: "a\r\nb\rc" }) as { description: string; wearable: { slotBonus: number } };
@@ -41,6 +54,15 @@ describe("errors in the form", () => {
   it("keys API issues by form path and joins duplicates", () => {
     expect(issuesByField([{ path: "fields.wearable.insulationC", message: "too big" }, { path: "id", message: "bad" }, { path: "fields", message: "x" }, { path: "id", message: "taken" }]))
       .toEqual({ "wearable.insulationC": "too big", id: "bad; taken", _form: "x" });
+  });
+
+  it("maps water effect issues onto the hydration input", () => {
+    const sent = { effects: [{ type: "food", amount: 20 }, { type: "water", amount: 0 }] };
+    expect(issuesByField([{ path: "fields.effects.1.amount", message: "not 0" }, { path: "fields.effects.0.amount", message: "big" }], sent)).toEqual({ hydration: "not 0", "effects.0.amount": "big" });
+    expect(hydrationPath("fields.effects.1", sent)).toBe("hydration");
+    expect(hydrationPath("fields.effects.0", sent)).toBeNull();
+    expect(hydrationPath("fields.effects", sent)).toBeNull();
+    expect(hydrationPath("fields.effects.1.amount", null)).toBeNull();
   });
 
   it("explains stale, locked, rate limits and publish refusals", () => {

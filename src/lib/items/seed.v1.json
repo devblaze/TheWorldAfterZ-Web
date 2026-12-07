@@ -353,6 +353,10 @@
     {
      "type": "food",
      "amount": 35
+    },
+    {
+     "type": "water",
+     "amount": 10
     }
    ],
    "_source": "Assets/_Project/Data/Items/Item_food_canned.asset"
@@ -380,6 +384,10 @@
     {
      "type": "food",
      "amount": 50
+    },
+    {
+     "type": "water",
+     "amount": 15
     }
    ],
    "_source": "Assets/_Project/Data/Items/Item_food_canned_large.asset"
@@ -407,6 +415,10 @@
     {
      "type": "food",
      "amount": 20
+    },
+    {
+     "type": "water",
+     "amount": -5
     }
    ],
    "_source": "Assets/_Project/Data/Items/Item_food_jerky.asset"
@@ -1562,6 +1574,10 @@
     {
      "type": "food",
      "amount": 25
+    },
+    {
+     "type": "water",
+     "amount": 4
     }
    ],
    "_source": "Assets/_Project/Data/Items/Item_food_meat_raw.asset"
