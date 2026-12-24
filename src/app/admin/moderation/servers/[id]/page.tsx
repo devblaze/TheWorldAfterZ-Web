@@ -37,13 +37,13 @@ export default async function ServerPlayers({ params, searchParams }: { params: 
       <p className="text-sm"><Link className="underline" href="/admin/moderation">Back</Link></p>
       {done && MESSAGES[done] && <Notice>{MESSAGES[done]}</Notice>}
       {error && <Notice kind="error">{ERRORS[error] ?? "Request failed."}</Notice>}
-      {!fresh && <p className="text-stone-500">No recent player list from this server (it must report playerAccountIds in its heartbeat).</p>}
+      {!fresh && <p className="text-stone-400">No recent player list from this server (it must report playerAccountIds in its heartbeat).</p>}
       <table className="w-full text-left text-sm">
-        <thead className="text-stone-500"><tr><th className="p-2">Player</th><th>Admitted</th><th>Actions</th></tr></thead>
+        <thead className="text-stone-400"><tr><th className="p-2">Player</th><th>Admitted</th><th>Actions</th></tr></thead>
         <tbody>
           {ids.map((uid) => {
             const u = byId.get(uid);
-            if (!u) return <tr key={uid} className="border-t border-stone-800"><td className="p-2 text-stone-500">unknown account</td><td /><td /></tr>;
+            if (!u) return <tr key={uid} className="border-t border-stone-800"><td className="p-2 text-stone-400">unknown account</td><td /><td /></tr>;
             const target = computeStanding(u, u.gameAdmin);
             return (
               <tr key={uid} className="border-t border-stone-800 align-top">

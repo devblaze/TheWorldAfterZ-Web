@@ -22,7 +22,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Searc
       </form>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500">
+          <thead className="text-stone-400">
             <tr><th className="p-2">Email</th><th>Role</th><th>Verified</th><th>Access</th><th>Downloads</th><th>Joined</th></tr>
           </thead>
           <tbody>

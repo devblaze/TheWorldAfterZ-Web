@@ -100,7 +100,7 @@ export default function Home() {
       <section aria-labelledby="gallery" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="gallery" className="text-3xl font-black uppercase tracking-widest text-amber-500">From the build</h2>
-          <p className="text-sm text-stone-500">Clean captures from the current build. Work in progress.</p>
+          <p className="text-sm text-stone-400">Clean captures from the current build. Work in progress.</p>
         </div>
         <Gallery items={screens} />
       </section>

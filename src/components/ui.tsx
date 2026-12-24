@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export const input =
-  "w-full rounded border border-stone-700 bg-stone-900 px-3 py-2 text-stone-100 placeholder-stone-500 focus:border-amber-600 focus:outline-none";
+  "w-full rounded border border-stone-700 bg-stone-900 px-3 py-2 text-stone-100 placeholder-stone-400 focus:border-amber-600 focus:outline-none";
 export const button =
   "inline-block rounded bg-amber-700 px-4 py-2 font-semibold uppercase tracking-wide text-stone-950 hover:bg-amber-600 disabled:opacity-50";
 export const buttonSecondary =
