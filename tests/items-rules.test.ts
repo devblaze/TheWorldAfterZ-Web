@@ -37,8 +37,8 @@ describe("canonical catalog hash (test vectors for the game)", () => {
     expect(catalogHash(vector)).toBe("60afdd493d07abd3c649cbc19efc47eabff1596003555c96be6b2da8d6521a9e");
   });
 
-  it("vector 2: the committed seed hashes to the value the game computed at 51e23691 (TWAZ-112, PR #183)", () => {
-    expect(catalogHash(seeded())).toBe("ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f");
+  it("vector 2: the committed seed hashes to the value the game computed at 14685039 (Gitea PR #7, vest slot)", () => {
+    expect(catalogHash(seeded())).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a");
   });
 
   it("sorts items by netIndex, drops _ keys, ignores version/publishedAt, sorts keys by code point", () => {
