@@ -7,7 +7,7 @@ import { activeRedemption, requireUserPage } from "@/lib/session";
 export const metadata: Metadata = { title: "Download", robots: { index: false, follow: false } };
 
 export default async function Download() {
-  const user = await requireUserPage();
+  const user = await requireUserPage("/download");
   if (!(await activeRedemption(user.id))) {
     return (
       <Card title="Download">
