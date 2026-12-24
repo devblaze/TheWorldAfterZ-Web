@@ -9,7 +9,7 @@ const badge = "rounded-full border px-2 py-0.5 text-xs font-semibold uppercase t
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
-      <dt className="text-stone-500">{label}</dt>
+      <dt className="text-stone-400">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );

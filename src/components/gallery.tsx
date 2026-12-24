@@ -65,7 +65,7 @@ export function Gallery({ items }: { items: Screen[] }) {
                 ←
               </button>
               <span className="flex-1 text-center" aria-live="polite">
-                {cur.caption} <span className="text-stone-500">({i! + 1} / {items.length})</span>
+                {cur.caption} <span className="text-stone-400">({i! + 1} / {items.length})</span>
               </span>
               <button type="button" onClick={() => step(1)} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600" aria-label="Next screenshot">
                 →

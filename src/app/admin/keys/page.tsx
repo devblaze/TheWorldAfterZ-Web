@@ -53,7 +53,7 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
         </form>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-stone-500">
+            <thead className="text-stone-400">
               <tr><th className="p-2">Prefix</th><th>Tier</th><th>Status</th><th>Batch</th><th>Redeemed by</th><th>Created</th><th>Revoke</th></tr>
             </thead>
             <tbody>
@@ -67,7 +67,7 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
                   <td>{k.createdAt.toISOString().slice(0, 10)}</td>
                   <td>
                     {k.status === "REVOKED" ? (
-                      <span className="text-stone-500">{k.revokeReason}</span>
+                      <span className="text-stone-400">{k.revokeReason}</span>
                     ) : (
                       <form method="post" action={`/api/admin/keys/${k.id}/revoke`} className="flex gap-2">
                         <input className={`${input} py-1`} name="reason" placeholder="reason" required maxLength={500} />
@@ -79,7 +79,7 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
               ))}
             </tbody>
           </table>
-          {!keys.length && <p className="p-2 text-stone-500">No keys match.</p>}
+          {!keys.length && <p className="p-2 text-stone-400">No keys match.</p>}
         </div>
       </section>
     </div>
