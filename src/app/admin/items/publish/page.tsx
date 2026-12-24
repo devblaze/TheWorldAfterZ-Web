@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/ui";
 import { publishPreview, serverItemsStatus } from "@/lib/items/admin-view";
@@ -5,6 +6,8 @@ import { diffSummary } from "@/lib/items/diff";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { PublishButton } from "../CatalogActions";
 import { athens, CheckView, DiffView, ServersView, shortHash } from "../CatalogViews";
+
+export const metadata: Metadata = { title: "Publish catalog" };
 
 export const dynamic = "force-dynamic";
 

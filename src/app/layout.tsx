@@ -7,7 +7,7 @@ import { currentUser } from "@/lib/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TheWorldAfterZ",
+  title: { default: "TheWorldAfterZ", template: "%s · TheWorldAfterZ" },
   description: "Survive what comes after. Player portal for TheWorldAfterZ.",
 };
 

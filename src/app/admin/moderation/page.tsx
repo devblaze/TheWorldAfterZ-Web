@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice, button, buttonDanger, buttonSecondary, input, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
@@ -5,6 +6,8 @@ import { POWER_KEYS, emailFor, rosterUsers } from "@/lib/moderation";
 import { requireModerator } from "@/lib/session";
 import { adminListStatus, adminListStatusClass } from "@/lib/servers";
 import { displayName } from "@/lib/crypto";
+
+export const metadata: Metadata = { title: "Moderation" };
 
 export const dynamic = "force-dynamic";
 

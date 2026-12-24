@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { button, Card, Field, Notice, one, type SearchParams } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Register" };
 
 const errors: Record<string, string> = {
   invalid: "Enter a valid email and a password of at least 10 characters.",

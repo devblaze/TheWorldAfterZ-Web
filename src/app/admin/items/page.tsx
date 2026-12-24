@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { button, buttonSecondary, input, one, type SearchParams } from "@/components/ui";
 import { listItems, unusedOnline } from "@/lib/items/admin-view";
@@ -6,6 +7,8 @@ import { CATEGORIES } from "@/lib/items/schema";
 import seed from "@/lib/items/seed.v1.json";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { SeedButton } from "./CatalogActions";
+
+export const metadata: Metadata = { title: "Items" };
 
 const SEED_ITEM_COUNT = seed.items.length;
 

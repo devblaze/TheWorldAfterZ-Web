@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { listVersions, serverItemsStatus } from "@/lib/items/admin-view";
 import { requireAdminPage } from "@/lib/session";
 import { athens, ServersView, shortHash } from "../CatalogViews";
+
+export const metadata: Metadata = { title: "Catalog versions" };
 
 export const dynamic = "force-dynamic";
 
