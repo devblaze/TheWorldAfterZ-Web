@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice, input, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
@@ -6,6 +7,8 @@ import { emailFor } from "@/lib/moderation";
 import { requireBugReportsPage } from "@/lib/session";
 import { CATEGORIES, NET_MODES } from "@/lib/bug-reports";
 import { bugReportStorageBannerText, checkBugReportStorage } from "@/lib/bug-report-storage";
+
+export const metadata: Metadata = { title: "Bug reports" };
 
 export const dynamic = "force-dynamic";
 

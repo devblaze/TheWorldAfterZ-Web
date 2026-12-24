@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { one, type SearchParams } from "@/components/ui";
@@ -7,6 +8,8 @@ import { ITEM_ID } from "@/lib/items/schema";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { ItemEditor } from "../ItemEditor";
 import { ItemToggle } from "../ItemToggle";
+
+export const metadata: Metadata = { title: "Edit item" };
 
 export const dynamic = "force-dynamic";
 

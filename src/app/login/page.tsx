@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { loginAction } from "@/app/actions";
 import { button, Card, Field, Notice, one, type SearchParams } from "@/components/ui";
 import { safeLauncherNext } from "@/lib/launcher/validate";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 export default async function Login({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;

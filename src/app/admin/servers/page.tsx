@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { requireAdminPage } from "@/lib/session";
 import { adminListStatus, adminListStatusClass } from "@/lib/servers";
 import { CreateServerForm, ServerActions } from "./ServerForms";
+
+export const metadata: Metadata = { title: "Servers" };
 
 export const dynamic = "force-dynamic";
 

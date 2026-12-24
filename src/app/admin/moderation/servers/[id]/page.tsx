@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice, buttonDanger, buttonSecondary, input, one, type SearchParams } from "@/components/ui";
@@ -6,6 +7,8 @@ import { displayName } from "@/lib/crypto";
 import { BAN_MAX_REASON, canBan, canKick, computeStanding, emailFor } from "@/lib/moderation";
 import { requireModerator } from "@/lib/session";
 import { ONLINE_MS, SERVER_ID } from "@/lib/servers";
+
+export const metadata: Metadata = { title: "Server players" };
 
 export const dynamic = "force-dynamic";
 

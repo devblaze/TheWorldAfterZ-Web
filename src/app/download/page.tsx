@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { button, Card } from "@/components/ui";
 import { readManifest } from "@/lib/manifest";
 import { activeRedemption, requireUserPage } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Download", robots: { index: false, follow: false } };
 
 export default async function Download() {
   const user = await requireUserPage();

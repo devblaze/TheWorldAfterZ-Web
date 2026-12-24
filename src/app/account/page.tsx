@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { button, buttonSecondary, Card, Notice, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { requireUserPage } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Account", robots: { index: false, follow: false } };
 
 const badge = "rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide";
 

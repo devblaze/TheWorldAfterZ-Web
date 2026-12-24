@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { one, type SearchParams } from "@/components/ui";
@@ -6,6 +7,8 @@ import { diffSummary } from "@/lib/items/diff";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { RollbackButton } from "../../CatalogActions";
 import { athens, DiffView } from "../../CatalogViews";
+
+export const metadata: Metadata = { title: "Catalog version" };
 
 export const dynamic = "force-dynamic";
 

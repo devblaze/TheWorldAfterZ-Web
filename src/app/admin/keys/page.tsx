@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { buttonDanger, input, Notice, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { requireAdminPage } from "@/lib/session";
 import MintForm from "./MintForm";
+
+export const metadata: Metadata = { title: "Access keys" };
 
 const Filter = z.object({
   status: z.enum(["ACTIVE", "REDEEMED", "REVOKED"]).optional().catch(undefined),

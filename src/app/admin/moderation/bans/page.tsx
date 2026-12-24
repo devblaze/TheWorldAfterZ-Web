@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice, buttonDanger, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { displayName } from "@/lib/crypto";
 import { activeBanWhere, banActive, emailFor } from "@/lib/moderation";
 import { requireModerator } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Bans" };
 
 export const dynamic = "force-dynamic";
 

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { z } from "zod";
 import { input, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { requireAdminPage } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Users" };
 
 export default async function AdminUsers({ searchParams }: { searchParams: SearchParams }) {
   await requireAdminPage();

@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { button, Card, Field, Notice, one, type SearchParams } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Resend verification", robots: { index: false, follow: false } };
 
 export default async function Resend({ searchParams }: { searchParams: SearchParams }) {
   const sent = one((await searchParams).sent);
