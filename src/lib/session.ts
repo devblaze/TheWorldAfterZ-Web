@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "./db";
 import { canAccessBugReports, canAccessPanel, loadStanding } from "./moderation";
 import { ipFrom } from "./rate-limit";
+import { safeNextPath } from "./safe-next";
 
 export const clientIp = async () => ipFrom(await headers());
 
@@ -18,9 +19,13 @@ export async function currentUser() {
   return user;
 }
 
-export async function requireUserPage() {
+/** nextPath: where to return after login; only allowlisted player pages are kept (see safeNextPath). */
+export async function requireUserPage(nextPath?: string) {
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    const safe = nextPath ? safeNextPath(nextPath) : null;
+    redirect(safe ? `/login?next=${encodeURIComponent(safe)}` : "/login");
+  }
   return user;
 }
 
