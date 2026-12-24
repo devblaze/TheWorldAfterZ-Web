@@ -12,6 +12,7 @@ export const SERVER_AUDIT = {
   endpointChanged: "SERVER_ENDPOINT_CHANGED",
   capacityChanged: "SERVER_CAPACITY_CHANGED",
   buildSynced: "SERVER_BUILD_SYNCED",
+  alertAcknowledged: "SERVER_ALERT_ACKNOWLEDGED",
   // Admission audit names; issued by join-ticket, admit and sessions/*.
   ticketIssued: "TICKET_ISSUED",
   admitOk: "ADMIT_OK",
@@ -66,6 +67,7 @@ export const SERVER_LIMITS = {
   ack: { prefix: "server-ack", limit: 600, windowMs: 60_000 },
   banWrite: { prefix: "server-ban-write", limit: 30, windowMs: 60_000 },
   items: { prefix: "server-items", limit: 30, windowMs: 60_000 },
+  alerts: { prefix: "server-alerts", limit: 10, windowMs: 60_000 },
 } as const;
 export const CHECK_MAX_IDS = 256;
 /** Admin-set capacity bounds (OfficialServer.adminMaxPlayers). Authoritative over the heartbeat-reported maxPlayers. */
