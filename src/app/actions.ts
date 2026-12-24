@@ -3,10 +3,10 @@
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
-import { safeLauncherNext } from "@/lib/launcher/validate";
+import { loginTarget } from "@/lib/safe-next";
 
 export async function loginAction(form: FormData) {
-  const next = safeLauncherNext(form.get("next"));
+  const next = loginTarget(form.get("next"));
   try {
     await signIn("credentials", {
       email: String(form.get("email") ?? ""),

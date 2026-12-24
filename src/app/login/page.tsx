@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { loginAction } from "@/app/actions";
 import { button, Card, Field, Notice, one, type SearchParams } from "@/components/ui";
-import { safeLauncherNext } from "@/lib/launcher/validate";
+import { loginTarget } from "@/lib/safe-next";
 
 export default async function Login({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const error = one(sp.error);
-  const next = safeLauncherNext(one(sp.next));
+  const next = loginTarget(one(sp.next));
   const fromLauncher = one(sp.from) === "launcher";
   return (
     <Card title="Sign in">

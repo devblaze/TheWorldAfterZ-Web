@@ -8,7 +8,7 @@ const errors: Record<string, string> = {
 };
 
 export default async function Redeem({ searchParams }: { searchParams: SearchParams }) {
-  await requireUserPage();
+  await requireUserPage("/redeem");
   const error = errors[one((await searchParams).error) ?? ""];
   return (
     <Card title="Redeem key">

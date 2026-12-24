@@ -16,7 +16,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default async function Account({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUserPage();
+  const user = await requireUserPage("/account");
   const redemptions = await prisma.redemption.findMany({
     where: { userId: user.id },
     include: { key: true },
