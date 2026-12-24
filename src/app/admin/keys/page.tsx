@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { buttonDanger, input, Notice, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { requireAdminPage } from "@/lib/session";
 import MintForm from "./MintForm";
+
+export const metadata: Metadata = { title: "Access keys" };
 
 const Filter = z.object({
   status: z.enum(["ACTIVE", "REDEEMED", "REVOKED"]).optional().catch(undefined),
@@ -53,7 +56,7 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
         </form>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-stone-500">
+            <thead className="text-stone-400">
               <tr><th className="p-2">Prefix</th><th>Tier</th><th>Status</th><th>Batch</th><th>Redeemed by</th><th>Created</th><th>Revoke</th></tr>
             </thead>
             <tbody>
@@ -67,10 +70,10 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
                   <td>{k.createdAt.toISOString().slice(0, 10)}</td>
                   <td>
                     {k.status === "REVOKED" ? (
-                      <span className="text-stone-500">{k.revokeReason}</span>
+                      <span className="text-stone-400">{k.revokeReason}</span>
                     ) : (
                       <form method="post" action={`/api/admin/keys/${k.id}/revoke`} className="flex gap-2">
-                        <input className={`${input} py-1`} name="reason" placeholder="reason" required maxLength={500} />
+                        <input className={`${input} py-1`} name="reason" aria-label={`Revoke reason for key TWAZ-${k.codePrefix}`} placeholder="reason" required maxLength={500} />
                         <button className={buttonDanger}>Revoke</button>
                       </form>
                     )}
@@ -79,7 +82,7 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
               ))}
             </tbody>
           </table>
-          {!keys.length && <p className="p-2 text-stone-500">No keys match.</p>}
+          {!keys.length && <p className="p-2 text-stone-400">No keys match.</p>}
         </div>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { button, buttonSecondary, input, one, type SearchParams } from "@/components/ui";
 import { listItems, unusedOnline } from "@/lib/items/admin-view";
@@ -6,6 +7,8 @@ import { CATEGORIES } from "@/lib/items/schema";
 import seed from "@/lib/items/seed.v1.json";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { SeedButton } from "./CatalogActions";
+
+export const metadata: Metadata = { title: "Items" };
 
 const SEED_ITEM_COUNT = seed.items.length;
 
@@ -36,7 +39,7 @@ export default async function AdminItems({ searchParams }: { searchParams: Searc
         {" "}{pending ? <span className="text-amber-400">{pending} item{pending === 1 ? "" : "s"} with unpublished changes.</span> : "No unpublished changes."}
         {!owner && pending > 0 && " An owner publishes them."}
       </p>
-      {unused.length > 0 && <p className="text-xs text-stone-500">Marked “{notUsedLabel}” until an online server reports support: {unused.join(", ")}.</p>}
+      {unused.length > 0 && <p className="text-xs text-stone-400">Marked “{notUsedLabel}” until an online server reports support: {unused.join(", ")}.</p>}
       {one(sp.saved) && <p role="status" className="text-sm text-green-400">Saved.</p>}
 
       <form className="flex flex-wrap items-end gap-2" role="search">
@@ -59,13 +62,13 @@ export default async function AdminItems({ searchParams }: { searchParams: Searc
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500">
+          <thead className="text-stone-400">
             <tr><th className="p-2">#</th><th>Item</th><th>Category</th><th>Size</th><th>Weight</th><th>Stack</th><th>State</th><th>Last change</th></tr>
           </thead>
           <tbody>
             {shown.map((i) => (
               <tr key={i.id} className="border-t border-stone-800 align-top">
-                <td className="p-2 font-mono text-xs text-stone-500">{i.netIndex}</td>
+                <td className="p-2 font-mono text-xs text-stone-400">{i.netIndex}</td>
                 <td className="p-2">
                   <Link href={`/admin/items/${i.id}`} className="font-semibold hover:text-amber-500">{i.displayName}</Link>
                   <div className="font-mono text-xs text-stone-400">{i.id}</div>
@@ -75,7 +78,7 @@ export default async function AdminItems({ searchParams }: { searchParams: Searc
                 <td>{i.weightKg} kg</td>
                 <td>{i.stackMax}</td>
                 <td>
-                  <span className={i.enabled ? "text-green-400" : "text-stone-500"}>{i.enabled ? "enabled" : "disabled"}</span>
+                  <span className={i.enabled ? "text-green-400" : "text-stone-400"}>{i.enabled ? "enabled" : "disabled"}</span>
                   {i.pending && <div className="text-xs text-amber-400">unpublished (rev {i.rev})</div>}
                 </td>
                 <td className="text-xs text-stone-400">{displayTime(i.updatedAt)}{i.updatedBy ? <div>{i.updatedBy}</div> : null}</td>
@@ -84,13 +87,13 @@ export default async function AdminItems({ searchParams }: { searchParams: Searc
           </tbody>
         </table>
         {!items.length && (
-          <div className="space-y-2 p-2 text-stone-500">
+          <div className="space-y-2 p-2 text-stone-400">
             <p>The catalog is empty: game servers use their baked items. {owner ? "Import the game seed to start." : "An owner imports the game seed first."}</p>
             {owner && <SeedButton itemCount={SEED_ITEM_COUNT} />}
           </div>
         )}
-        {items.length > 0 && !shown.length && <p className="p-2 text-stone-500">No items match.</p>}
-        <p className="p-2 text-xs text-stone-500">{shown.length} of {items.length} items.</p>
+        {items.length > 0 && !shown.length && <p className="p-2 text-stone-400">No items match.</p>}
+        <p className="p-2 text-xs text-stone-400">{shown.length} of {items.length} items.</p>
       </div>
     </div>
   );

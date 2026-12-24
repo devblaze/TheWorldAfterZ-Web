@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { unusedOnline } from "@/lib/items/admin-view";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { ItemEditor } from "../ItemEditor";
+
+export const metadata: Metadata = { title: "New item" };
 
 export const dynamic = "force-dynamic";
 

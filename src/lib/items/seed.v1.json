@@ -42,7 +42,7 @@
   "baseCarryKg": 25,
   "baseSlots": 18
  },
- "count": 67,
+ "count": 68,
  "items": [
   {
    "id": "weapon_pistol",
@@ -1786,6 +1786,38 @@
    "grantsMod": null,
    "effects": [],
    "_source": "Assets/_Project/Data/Items/Item_cloth_nvg.asset"
+  },
+  {
+   "id": "cloth_vest_tactical",
+   "netIndex": 67,
+   "enabled": true,
+   "displayName": "Tactical Vest",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1.6,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 3
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "vest",
+    "insulationC": 1,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 0,
+    "slotBonus": 0
+   },
+   "container": {
+    "w": 4,
+    "h": 2,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
   }
  ],
  "_descriptionsSource": "devblaze/TheWorldAfterZ PR #180 docs/items/item-definitions.seed.json @ b27919e5 (15 descriptions fixed: YAML line wraps and quotes)"

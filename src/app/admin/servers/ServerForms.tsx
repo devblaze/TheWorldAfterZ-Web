@@ -131,7 +131,7 @@ export function ServerActions({ server }: { server: ServerRow }) {
   }
 
   if (rotated) return <SecretOnce id={server.id} secret={rotated} onDone={() => setRotated(null)} />;
-  if (!server.active) return <span className="text-stone-500">disabled</span>;
+  if (!server.active) return <span className="text-stone-400">disabled</span>;
   return (
     <div className="space-y-2">
       <form action={updateCompat} className="flex flex-wrap items-end gap-2"><CompatFields d={server} /><button className={button}>Save</button></form>

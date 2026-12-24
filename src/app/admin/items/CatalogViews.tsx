@@ -62,12 +62,12 @@ export function ServersView({ servers, current }: { servers: ServerItemsStatus[]
     <div className="space-y-2">
       <p className="text-sm">{current ? (behind.length ? <span className="text-amber-400">{behind.length} of {servers.length} active servers are behind v{current}.</span> : <span className="text-green-400">All active servers report v{current}.</span>) : "Nothing published yet."}</p>
       <table className="w-full text-left text-sm">
-        <thead className="text-stone-500"><tr><th className="p-2">Server</th><th>Status</th><th>Catalog</th><th>Last heartbeat</th></tr></thead>
+        <thead className="text-stone-400"><tr><th className="p-2">Server</th><th>Status</th><th>Catalog</th><th>Last heartbeat</th></tr></thead>
         <tbody>
           {servers.map((s) => (
             <tr key={s.id} className="border-t border-stone-800">
               <td className="p-2">{s.name}</td>
-              <td className={s.online ? "text-green-400" : "text-stone-500"}>{s.online ? "online" : "offline"}</td>
+              <td className={s.online ? "text-green-400" : "text-stone-400"}>{s.online ? "online" : "offline"}</td>
               <td className={s.behind ? "text-amber-400" : "text-stone-300"}>
                 {s.applied === null ? (s.catalogCapable ? "not reported" : "baked items (no catalog support reported)") : `v${s.applied}`}
                 {s.behind && s.applied !== null && ` (behind v${current})`}

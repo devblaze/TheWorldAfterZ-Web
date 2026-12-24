@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice, button, buttonDanger, buttonSecondary, input, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
@@ -5,6 +6,8 @@ import { POWER_KEYS, emailFor, rosterUsers } from "@/lib/moderation";
 import { requireModerator } from "@/lib/session";
 import { adminListStatus, adminListStatusClass } from "@/lib/servers";
 import { displayName } from "@/lib/crypto";
+
+export const metadata: Metadata = { title: "Moderation" };
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +52,7 @@ export default async function Moderation({ searchParams }: { searchParams: Searc
         <h2 className="font-semibold uppercase text-stone-400">Game admins</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-stone-500">
+            <thead className="text-stone-400">
               <tr><th className="p-2">Player</th><th>Source</th><th>Powers</th><th /></tr>
             </thead>
             <tbody>
@@ -88,16 +91,16 @@ export default async function Moderation({ searchParams }: { searchParams: Searc
       <section className="space-y-3">
           <h2 className="font-semibold uppercase text-stone-400">Promote a player</h2>
           <form action="/api/admin/moderation/admins" method="post" className="flex gap-3 text-sm">
-            <input className={input} name="email" type="email" required maxLength={254} placeholder="exact email of a verified player" />
+            <input className={input} name="email" type="email" required maxLength={254} placeholder="exact email of a verified player" aria-label="Email of the player to promote" />
             <button className={button}>Promote</button>
           </form>
-          <p className="text-xs text-stone-500">New game admins start with no powers. Only the owner can grant them.</p>
+          <p className="text-xs text-stone-400">New game admins start with no powers. Only the owner can grant them.</p>
         </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold uppercase text-stone-400">Servers</h2>
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500"><tr><th className="p-2">Server</th><th>Status</th><th>Players</th><th /></tr></thead>
+          <thead className="text-stone-400"><tr><th className="p-2">Server</th><th>Status</th><th>Players</th><th /></tr></thead>
           <tbody>
             {servers.map((s) => {
               const status = adminListStatus(s, now);
@@ -112,7 +115,7 @@ export default async function Moderation({ searchParams }: { searchParams: Searc
             })}
           </tbody>
         </table>
-        {!servers.length && <p className="p-2 text-stone-500">No active servers.</p>}
+        {!servers.length && <p className="p-2 text-stone-400">No active servers.</p>}
       </section>
     </div>
   );

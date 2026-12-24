@@ -33,7 +33,7 @@ const enableRoute = await import("@/app/api/admin/items/[id]/enable/route");
 const itemsRoute = await import("@/app/api/servers/[id]/items/route");
 
 const BASE = process.env.AUTH_URL!;
-const SEED_HASH = "ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f";
+const SEED_HASH = "d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a";
 const emails: string[] = [];
 const serverIds: string[] = [];
 type User = { id: string };
@@ -159,7 +159,7 @@ describe("create", () => {
     const res = await create(site.id, { id: "food_rice_bag", fields: rice });
     expect(res.status).toBe(200);
     const b = await res.json();
-    expect(b).toMatchObject({ ok: true, rev: 1, published: null, item: { id: "food_rice_bag", netIndex: 67, enabled: true, description: "Dry rice.\nBoil first." } });
+    expect(b).toMatchObject({ ok: true, rev: 1, published: null, item: { id: "food_rice_bag", netIndex: 68, enabled: true, description: "Dry rice.\nBoil first." } });
     await expectError(await create(site.id, { id: "food_rice_bag", fields: rice }), 409, "conflict");
   });
 
@@ -257,7 +257,7 @@ describe("Save-and-publish (owner)", () => {
     const after = await (await getItems(s)).json();
     expect(after.version).toBe(before.version + 1);
     expect(after.items.find((i: { id: string }) => i.id === "food_jerky").weightKg).toBe(0.21);
-    expect(after.items.find((i: { id: string }) => i.id === "food_rice_bag")).toMatchObject({ netIndex: 67 }); // pending drafts ride along
+    expect(after.items.find((i: { id: string }) => i.id === "food_rice_bag")).toMatchObject({ netIndex: 68 }); // pending drafts ride along
     expect((await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "Item" WHERE "publishedRev" IS DISTINCT FROM "rev"`)[0].n).toBe(BigInt(0));
   });
 
@@ -324,7 +324,7 @@ describe("read side: capability labels, list and history", () => {
 
   it("lists items with pending flags and shows per-revision diffs", async () => {
     const { items, latest } = await listItems();
-    expect(items).toHaveLength(69);
+    expect(items).toHaveLength(70);
     expect(latest?.version).toBeGreaterThan(1);
     expect(items.find((i) => i.id === "food_canned")?.pending).toBe(false); // last saved unchanged (no-op) after a publish
     expect(items.filter((i) => i.pending).map((i) => i.id)).toEqual([]);
