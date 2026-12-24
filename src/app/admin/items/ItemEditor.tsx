@@ -84,7 +84,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
 
   const err = (path: string) => errors[path] ? <span role="alert" className="block text-xs text-red-400">{errors[path]}</span> : null;
   const unusedTag = (path: string) => unused.includes(path) ? <span className="ml-1 rounded bg-stone-800 px-1 text-xs text-stone-400">{notUsedLabel}</span> : null;
-  const lockTag = (field: string) => !can(field) ? <span className="ml-1 text-xs text-stone-500">(set in Unity)</span> : null;
+  const lockTag = (field: string) => !can(field) ? <span className="ml-1 text-xs text-stone-400">(set in Unity)</span> : null;
   const text = (label: string, k: keyof ItemForm, path: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="text-sm">
       {label}{lockTag(path)}{unusedTag(path)}
@@ -115,7 +115,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
               {err("id")}
             </label>
           ) : (
-            <div className="text-sm">Item id<div className="font-mono">{item!.id}</div><div className="text-xs text-stone-500">netIndex {item!.netIndex} · rev {rev} · {item!.enabled ? "enabled" : "disabled"}</div></div>
+            <div className="text-sm">Item id<div className="font-mono">{item!.id}</div><div className="text-xs text-stone-400">netIndex {item!.netIndex} · rev {rev} · {item!.enabled ? "enabled" : "disabled"}</div></div>
           )}
           {text("Display name", "displayName", "displayName", { maxLength: ITEM_LIMITS.displayNameMax, required: true })}
           <label className="text-sm sm:col-span-2">
@@ -124,7 +124,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
             {err("description")}
           </label>
           <label className="text-sm">
-            Category{!create && (weapon ? <span className="ml-1 text-xs text-stone-500">(locked)</span> : null)}
+            Category{!create && (weapon ? <span className="ml-1 text-xs text-stone-400">(locked)</span> : null)}
             <select className={input} value={form.category} disabled={weapon} onChange={(e) => set("category", e.target.value as ItemForm["category"])}>
               {(create ? CREATE_CATEGORIES : weapon ? CATEGORIES : CREATE_CATEGORIES).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -176,7 +176,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
               Hydration{lockTag("effects")}
               <input className={`${input} w-28 ${errors.hydration ? "border-red-600" : ""}`} inputMode="decimal" value={form.hydration} disabled={!can("effects")} aria-invalid={!!errors.hydration}
                 onChange={(e) => set("hydration", e.target.value)} />
-              <span className="block text-xs text-stone-500">Thirst points of the 100-point bar, per whole item. Sips and bites apply it pro rata. Positive hydrates; negative dries you out (jerky is -5). Leave empty for none. Range is -100 to 100, never exactly 0.</span>
+              <span className="block text-xs text-stone-400">Thirst points of the 100-point bar, per whole item. Sips and bites apply it pro rata. Positive hydrates; negative dries you out (jerky is -5). Leave empty for none. Range is -100 to 100, never exactly 0.</span>
               {err("hydration")}
             </label>
           )}
@@ -196,7 +196,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
               {text("Carry bonus (kg)", "carryBonusKg", "wearable.carryBonusKg", { inputMode: "decimal" })}
               {text("Waterproofing 0..1 (empty = 0)", "waterproofing", "wearable.waterproofing", { inputMode: "decimal" })}
               {text("Wetness absorption ≥ 0 (ignored in v1)", "wetnessAbsorption", "wearable.wetnessAbsorption", { inputMode: "decimal" })}
-              <div className="text-sm text-stone-500">Legacy slot bonus: {form.slotBonus} (read-only){err("wearable.slotBonus")}</div>
+              <div className="text-sm text-stone-400">Legacy slot bonus: {form.slotBonus} (read-only){err("wearable.slotBonus")}</div>
             </div>
           )}
           {err("wearable")}
@@ -225,7 +225,7 @@ export function ItemEditor({ item, owner, unused, notUsedLabel }: Props) {
             </>
           )}
         </div>
-        {!owner && <p className="text-xs text-stone-500">Drafts go live when an owner publishes the catalog.</p>}
+        {!owner && <p className="text-xs text-stone-400">Drafts go live when an owner publishes the catalog.</p>}
       </form>
     </div>
   );
