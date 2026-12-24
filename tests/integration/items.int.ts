@@ -172,15 +172,15 @@ describe("seed import (owner only)", () => {
     expect(await prisma.item.count()).toBe(0);
   });
 
-  it("imports the 67 seed items as the first published version, once", async () => {
+  it("imports the 68 seed items as the first published version, once", async () => {
     const res = await seed(owner.id);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ ok: true, itemCount: 67 });
-    expect(await prisma.item.count()).toBe(67);
-    expect(await prisma.itemRevision.count({ where: { action: "seed" } })).toBe(67);
+    expect(body).toMatchObject({ ok: true, itemCount: 68 });
+    expect(await prisma.item.count()).toBe(68);
+    expect(await prisma.itemRevision.count({ where: { action: "seed" } })).toBe(68);
     const [a] = await audits(catalog.ITEM_AUDIT.seeded);
-    expect(a).toMatchObject({ actorId: owner.id, meta: { itemCount: 67, sourceRepo: "devblaze/TheWorldAfterZ" } });
+    expect(a).toMatchObject({ actorId: owner.id, meta: { itemCount: 68, sourceRepo: "devblaze/TheWorldAfterZ" } });
     await expectError(await seed(owner.id), 409, "catalog_not_empty");
   });
 });
@@ -199,8 +199,10 @@ describe("server items endpoint: payload and ETag", () => {
     expect(Object.keys(body).sort()).toEqual(["hash", "items", "publishedAt", "schemaVersion", "settings", "version"]);
     expect(body.schemaVersion).toBe(1);
     expect(body.hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(body.items).toHaveLength(67);
+    expect(body.items).toHaveLength(68);
     expect(body.items[0]).toMatchObject({ id: "weapon_pistol", netIndex: 0, enabled: true });
+    expect(body.items[67]).toMatchObject({ id: "cloth_vest_tactical", netIndex: 67, enabled: true, wearable: { slot: "vest" }, container: { w: 4, h: 2 } });
+    expect(body.hash).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a"); // game 14685039 (Gitea PR #7)
     expect(JSON.stringify(body)).not.toContain("_source");
   });
 
@@ -262,7 +264,7 @@ describe("draft edits, publish and versioning", () => {
     const res = await publish(owner.id, { note: "bigger pack" });
     expect(res.status).toBe(200);
     const out = await res.json();
-    expect(out).toMatchObject({ ok: true, version: v1 + 1, itemCount: 67 });
+    expect(out).toMatchObject({ ok: true, version: v1 + 1, itemCount: 68 });
     const g = await getItems({ inm: etag1 });
     expect(g.status).toBe(200);
     expect(g.headers.get("etag")).not.toBe(etag1);
@@ -281,7 +283,7 @@ describe("draft edits, publish and versioning", () => {
       wearable: { slot: "body", insulationC: 1, waterproofing: 0.8, wetnessAbsorption: null, carryBonusKg: 0, slotBonus: 0 }, container: null, ammoType: null, grantsMod: null, effects: [],
     });
     const c = await prisma.$transaction((tx) => catalog.createItem(tx, { actorId: site.id, id: "cloth_poncho", fields }));
-    expect(c).toMatchObject({ ok: true, item: { netIndex: 67, enabled: true } });
+    expect(c).toMatchObject({ ok: true, item: { netIndex: 68, enabled: true } });
     expect(await prisma.$transaction((tx) => catalog.createItem(tx, { actorId: site.id, id: "cloth_poncho", fields }))).toMatchObject({ ok: false, error: "conflict" });
     const d = await prisma.$transaction((tx) => catalog.setItemEnabled(tx, { actorId: site.id, id: "food_jerky", enabled: false }));
     expect(d).toMatchObject({ ok: true, item: { enabled: false } });
@@ -303,8 +305,8 @@ describe("draft edits, publish and versioning", () => {
     expect(ok.status).toBe(200);
     const body = await (await getItems()).json();
     expect(body.version).toBe(v1 + 2);
-    expect(body.items).toHaveLength(68);
-    expect(body.items[67]).toMatchObject({ id: "cloth_poncho", netIndex: 67, wearable: { waterproofing: 0.8 } });
+    expect(body.items).toHaveLength(69);
+    expect(body.items[68]).toMatchObject({ id: "cloth_poncho", netIndex: 68, wearable: { waterproofing: 0.8 } });
     expect(body.items.find((i: { id: string }) => i.id === "food_jerky").enabled).toBe(false);
   });
 });
@@ -322,10 +324,10 @@ describe("rollback (owner only)", () => {
     expect(await res.json()).toMatchObject({ ok: true, version: v1 + 3, restoredFrom: v1 });
     const body = await (await getItems()).json();
     expect(body.version).toBe(v1 + 3);
-    expect(body.items).toHaveLength(68);
+    expect(body.items).toHaveLength(69);
     expect(body.items.find((i: { id: string }) => i.id === "cloth_backpack_large")).toMatchObject({ weightKg: 1.5, container: { w: 4, h: 3 } });
     expect(body.items.find((i: { id: string }) => i.id === "food_jerky").enabled).toBe(true);
-    expect(body.items[67]).toMatchObject({ id: "cloth_poncho", enabled: false });
+    expect(body.items[68]).toMatchObject({ id: "cloth_poncho", enabled: false });
 
     const pack = await prisma.item.findUniqueOrThrow({ where: { id: "cloth_backpack_large" } });
     expect(pack).toMatchObject({ weightKg: 1.5, rev: 3, publishedRev: 3 });
@@ -337,6 +339,6 @@ describe("rollback (owner only)", () => {
     await expectError(await publish(owner.id), 409, "no_changes");
     await expectError(await rollback(owner.id, { version: v1 + 3 }), 409, "no_changes");
     // Older versions stay immutable.
-    expect((await prisma.catalogVersion.findUniqueOrThrow({ where: { version: v1 + 1 } })).itemCount).toBe(67);
+    expect((await prisma.catalogVersion.findUniqueOrThrow({ where: { version: v1 + 1 } })).itemCount).toBe(68);
   });
 });
