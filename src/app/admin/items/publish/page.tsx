@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/ui";
 import { publishPreview, serverItemsStatus } from "@/lib/items/admin-view";
@@ -5,6 +6,8 @@ import { diffSummary } from "@/lib/items/diff";
 import { ownerOrNull, requireAdminPage } from "@/lib/session";
 import { PublishButton } from "../CatalogActions";
 import { athens, CheckView, DiffView, ServersView, shortHash } from "../CatalogViews";
+
+export const metadata: Metadata = { title: "Publish catalog" };
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +40,7 @@ export default async function PublishPage() {
         <section className="space-y-2">
           <h2 className="font-semibold uppercase text-stone-400">Confirm</h2>
           <PublishButton draftHash={p.draftHash} summary={summary} disabled={p.upToDate || p.check.errors.length > 0 || !p.itemCount} />
-          {p.upToDate && <p className="text-xs text-stone-500">Nothing to publish.</p>}
+          {p.upToDate && <p className="text-xs text-stone-400">Nothing to publish.</p>}
         </section>
       )}
       <section className="space-y-2">

@@ -21,6 +21,7 @@ describe("item fields validation", () => {
     const r = ItemFields.safeParse({ ...base, weightKg: 1.23456 });
     expect(r.success).toBe(true);
     expect(r.data!.weightKg).toBe(1.235);
+    expect(ItemFields.safeParse({ ...base, wearable: { ...base.wearable, slot: "vest" } }).success).toBe(true);
   });
 
   it("rejects unknown keys, missing keys, wrong enums and out-of-range numbers", () => {
@@ -28,6 +29,7 @@ describe("item fields validation", () => {
     const noEffects = Object.fromEntries(Object.entries(base).filter(([k]) => k !== "effects"));
     expect(ItemFields.safeParse(noEffects).success).toBe(false);
     expect(ItemFields.safeParse({ ...base, category: "vehicle" }).success).toBe(false);
+    expect(ItemFields.safeParse({ ...base, wearable: { ...base.wearable, slot: "belt" } }).success).toBe(false);
     expect(ItemFields.safeParse({ ...base, weightKg: -1 }).success).toBe(false);
     expect(ItemFields.safeParse({ ...base, weightKg: Number.NaN }).success).toBe(false);
     expect(ItemFields.safeParse({ ...base, stackMax: 0 }).success).toBe(false);
@@ -120,13 +122,16 @@ describe("catalog publish gate", () => {
 });
 
 describe("seed.v1.json", () => {
-  it("is the 67 game items in ItemDatabase order and passes the publish gate", () => {
+  it("is the 68 game items in ItemDatabase order and passes the publish gate", () => {
     const r = parseSeed(seed as SeedFile);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.payload.items).toHaveLength(67);
-    expect(r.payload.items.map((i) => i.netIndex)).toEqual([...Array(67).keys()]);
+    expect(r.payload.items).toHaveLength(68);
+    expect(r.payload.items.map((i) => i.netIndex)).toEqual([...Array(68).keys()]);
     expect(r.payload.items[0].id).toBe("weapon_pistol");
+    expect(r.payload.items[67]).toMatchObject({ id: "cloth_vest_tactical", netIndex: 67, wearable: { slot: "vest", insulationC: 1 }, container: { w: 4, h: 2, maxWeightKg: null } });
+    expect(checkCatalog(r.payload, null).errors).toEqual([]);
+    expect(catalogHash(r.payload)).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a"); // game 14685039 (Gitea PR #7)
     expect(r.payload.items.find((i) => i.id === "cloth_backpack_large")).toMatchObject({ container: { w: 4, h: 3, maxWeightKg: null }, wearable: { carryBonusKg: 25, waterproofing: null } });
     expect(JSON.stringify(r.payload)).not.toContain("_source");
     expect(CatalogSettings.parse(r.payload.settings)).toEqual({ barePockets: { w: 2, h: 2 }, maxClothingInsulationC: 30, baseCarryKg: 25, baseSlots: 18 });

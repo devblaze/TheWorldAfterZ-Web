@@ -36,7 +36,7 @@ export const ITEM_LIMITS = {
 
 // Append-only, like the game enums. Lowercase strings on the wire.
 export const CATEGORIES = ["weapon", "ammo", "food", "water", "medical", "material", "tool", "throwable", "clothing", "attachment"] as const;
-export const EQUIP_SLOTS = ["head", "body", "legs", "feet", "back", "hands"] as const;
+export const EQUIP_SLOTS = ["head", "body", "legs", "feet", "back", "hands", "vest"] as const;
 export const MODS = ["suppressor", "optic", "grip", "filter_red", "filter_green"] as const;
 export const EFFECT_TYPES = ["food", "water", "heal", "warmth", "stop_bleeding"] as const;
 /** The game's Consumable set (ItemDefinition.Consumable): only these categories may carry effects. */

@@ -1,15 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { button, buttonSecondary, Card, Notice, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { requireUserPage } from "@/lib/session";
 
+export const metadata: Metadata = { title: "Account", robots: { index: false, follow: false } };
+
 const badge = "rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
-      <dt className="text-stone-500">{label}</dt>
+      <dt className="text-stone-400">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );

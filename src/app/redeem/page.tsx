@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { button, Card, Field, Notice, one, type SearchParams } from "@/components/ui";
 import { requireUserPage } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Redeem key", robots: { index: false, follow: false } };
 
 const errors: Record<string, string> = {
   invalid: "That key is not valid or has already been used.",

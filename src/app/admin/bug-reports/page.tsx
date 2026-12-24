@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice, input, one, type SearchParams } from "@/components/ui";
 import { prisma } from "@/lib/db";
@@ -6,6 +7,8 @@ import { emailFor } from "@/lib/moderation";
 import { requireBugReportsPage } from "@/lib/session";
 import { CATEGORIES, NET_MODES } from "@/lib/bug-reports";
 import { bugReportStorageBannerText, checkBugReportStorage } from "@/lib/bug-report-storage";
+
+export const metadata: Metadata = { title: "Bug reports" };
 
 export const dynamic = "force-dynamic";
 
@@ -52,13 +55,13 @@ export default async function AdminBugReports({ searchParams }: { searchParams: 
           <option value="">All modes</option>
           {NET_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
-        <input className={input} name="build" defaultValue={build} placeholder="build version or family" />
-        <input className={input} name="server" defaultValue={server} placeholder="server id or name" />
+        <input className={input} name="build" defaultValue={build} placeholder="build version or family" aria-label="Build version or family" />
+        <input className={input} name="server" defaultValue={server} placeholder="server id or name" aria-label="Server id or name" />
         <button className="rounded border border-stone-600 px-3 py-2 hover:border-amber-600">Filter</button>
       </form>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500">
+          <thead className="text-stone-400">
             <tr>
               <th className="p-2">When</th>
               <th>Category</th>
@@ -78,11 +81,11 @@ export default async function AdminBugReports({ searchParams }: { searchParams: 
                 <td>{r.netMode}</td>
                 <td>
                   <div>{r.buildVersion}</div>
-                  <div className="text-xs text-stone-500">{r.buildFamily}</div>
+                  <div className="text-xs text-stone-400">{r.buildFamily}</div>
                 </td>
                 <td>
                   {r.serverName || r.serverId || "—"}
-                  {r.serverId && r.serverName ? <div className="font-mono text-xs text-stone-500">{r.serverId}</div> : null}
+                  {r.serverId && r.serverName ? <div className="font-mono text-xs text-stone-400">{r.serverId}</div> : null}
                 </td>
                 <td>
                   <div>{displayName(r.userId)}</div>
@@ -97,7 +100,7 @@ export default async function AdminBugReports({ searchParams }: { searchParams: 
             ))}
           </tbody>
         </table>
-        {!reports.length && <p className="p-2 text-stone-500">No reports match.</p>}
+        {!reports.length && <p className="p-2 text-stone-400">No reports match.</p>}
       </div>
     </div>
   );

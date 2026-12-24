@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -8,6 +9,8 @@ import { Notice, buttonSecondary } from "@/components/ui";
 import { REPORT_ID_RE } from "@/lib/bug-reports";
 import { bugReportStorageBannerText, checkBugReportStorage } from "@/lib/bug-report-storage";
 import { DEFAULT_SUPERTRACKER_URL } from "@/lib/bug-report-tracker";
+
+export const metadata: Metadata = { title: "Bug report" };
 
 export const dynamic = "force-dynamic";
 
@@ -24,11 +27,11 @@ function MetaTable({ title, data }: { title: string; data: Record<string, unknow
   return (
     <section className="space-y-2">
       <h2 className="font-semibold uppercase text-stone-400">{title}</h2>
-      {entries.length === 0 ? <p className="text-sm text-stone-500">None.</p> : (
+      {entries.length === 0 ? <p className="text-sm text-stone-400">None.</p> : (
         <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
           {entries.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-stone-500">{k}</dt>
+              <dt className="text-stone-400">{k}</dt>
               <dd className="break-all">{v == null || v === "" ? "—" : String(v)}</dd>
             </div>
           ))}
@@ -119,14 +122,14 @@ export default async function AdminBugReport({ params }: { params: Promise<{ id:
         {row.replayKey ? (
           <p className="text-sm">
             <a className={buttonSecondary} href={`/api/admin/bug-reports/${row.id}/replay`}>Download replay</a>
-            <span className="ml-3 text-stone-500">{row.replayBytes ?? 0} bytes</span>
+            <span className="ml-3 text-stone-400">{row.replayBytes ?? 0} bytes</span>
           </p>
-        ) : <p className="text-sm text-stone-500">No replay attached.</p>}
+        ) : <p className="text-sm text-stone-400">No replay attached.</p>}
       </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold uppercase text-stone-400">Screenshots</h2>
-        {row.screenshots.length === 0 ? <p className="text-sm text-stone-500">None.</p> : (
+        {row.screenshots.length === 0 ? <p className="text-sm text-stone-400">None.</p> : (
           <div className="flex flex-wrap gap-4">
             {row.screenshots.map((s) => (
               <a key={s.id} href={`/api/admin/bug-reports/${row.id}/screenshots/${s.index}`} className="block max-w-xs">
@@ -144,7 +147,7 @@ export default async function AdminBugReport({ params }: { params: Promise<{ id:
 
       <section className="space-y-2">
         <h2 className="font-semibold uppercase text-stone-400">Log tail</h2>
-        {logTail.length === 0 ? <p className="text-sm text-stone-500">None.</p> : (
+        {logTail.length === 0 ? <p className="text-sm text-stone-400">None.</p> : (
           <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded border border-stone-800 bg-stone-950 p-3 text-xs text-stone-300">
             {logTail.map((line, i) => {
               const when = typeof line.t === "number" ? new Date(line.t).toISOString() : "";

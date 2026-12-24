@@ -3,7 +3,11 @@ import Link from "next/link";
 import { button, Card, Field, Notice, one, type SearchParams } from "@/components/ui";
 
 // The URL carries the reset token: send no Referer at all from this page (site default only strips cross-origin paths).
-export const metadata: Metadata = { referrer: "same-origin" };
+export const metadata: Metadata = {
+  title: "Reset password",
+  referrer: "same-origin",
+  robots: { index: false, follow: false },
+};
 
 const errors: Record<string, string> = {
   invalid: "Passwords must match and be at least 10 characters.",
