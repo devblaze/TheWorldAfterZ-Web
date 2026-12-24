@@ -5,3 +5,29 @@ body {
   font-family: ui-sans-serif, system-ui, sans-serif;
   background-image: radial-gradient(ellipse at top, rgb(68 30 12 / 0.35), transparent 60%);
 }
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: -9999px;
+  z-index: 1000;
+  padding: 0.5rem 1rem;
+  border-radius: 0.25rem;
+  background: #0c0a09; /* stone-950 */
+  color: #f59e0b; /* amber-500 */
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 0.5rem;
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* Unlayered on purpose: unlayered CSS beats Tailwind v4's @layer utilities, so this overrides the shared input's focus:outline-none. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
