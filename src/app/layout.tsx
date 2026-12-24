@@ -21,8 +21,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body className="flex min-h-screen flex-col">
+        <a href="#main" className="skip-link">Skip to content</a>
         <header className="border-b border-stone-800 bg-stone-950/80">
-          <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3 text-sm uppercase tracking-wide">
+          <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3 text-sm uppercase tracking-wide">
             <Link href="/" className="mr-auto text-lg font-black tracking-widest text-amber-600">
               TheWorldAfter<span className="text-red-600">Z</span>
             </Link>
@@ -51,7 +52,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             )}
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
         <footer className="border-t border-stone-800 py-4 text-center text-xs text-stone-600">
           TheWorldAfterZ. Stay quiet, stay alive.
         </footer>
