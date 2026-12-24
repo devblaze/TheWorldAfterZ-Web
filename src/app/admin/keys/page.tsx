@@ -70,7 +70,7 @@ export default async function AdminKeys({ searchParams }: { searchParams: Search
                       <span className="text-stone-500">{k.revokeReason}</span>
                     ) : (
                       <form method="post" action={`/api/admin/keys/${k.id}/revoke`} className="flex gap-2">
-                        <input className={`${input} py-1`} name="reason" placeholder="reason" required maxLength={500} />
+                        <input className={`${input} py-1`} name="reason" aria-label={`Revoke reason for key TWAZ-${k.codePrefix}`} placeholder="reason" required maxLength={500} />
                         <button className={buttonDanger}>Revoke</button>
                       </form>
                     )}

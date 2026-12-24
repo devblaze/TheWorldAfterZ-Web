@@ -17,7 +17,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Searc
     <div className="space-y-6">
       <h1 className="text-2xl font-bold uppercase tracking-widest text-amber-500">Users</h1>
       <form className="flex gap-3 text-sm">
-        <input className={input} name="email" defaultValue={email} placeholder="search email" />
+        <input className={input} name="email" defaultValue={email} placeholder="search email" aria-label="Search users by email" />
         <button className="rounded border border-stone-600 px-3 py-2 hover:border-amber-600">Search</button>
       </form>
       <div className="overflow-x-auto">

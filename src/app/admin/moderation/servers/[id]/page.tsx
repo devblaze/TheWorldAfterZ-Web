@@ -53,19 +53,19 @@ export default async function ServerPlayers({ params, searchParams }: { params: 
                   {canKick(me, target) && (
                     <form action={`/api/admin/moderation/servers/${id}/kick`} method="post" className="flex gap-2">
                       <input type="hidden" name="userId" value={uid} />
-                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" />
+                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" aria-label={`Kick reason for ${displayName(uid)}`} />
                       <button className={buttonSecondary}>Kick</button>
                     </form>
                   )}
                   {canBan(me, target) && (
                     <form action="/api/admin/moderation/bans" method="post" className="flex flex-wrap gap-2">
                       <input type="hidden" name="userId" value={uid} />
-                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" />
-                      <input className={`${input} max-w-24`} name="amount" type="number" min={1} max={525600} placeholder="permanent" />
-                      <select className={`${input} max-w-28`} name="unit" defaultValue="hours">
+                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" aria-label={`Ban reason for ${displayName(uid)}`} />
+                      <input className={`${input} max-w-24`} name="amount" type="number" min={1} max={525600} placeholder="permanent" aria-label={`Ban duration for ${displayName(uid)}`} />
+                      <select className={`${input} max-w-28`} name="unit" defaultValue="hours" aria-label={`Ban duration unit for ${displayName(uid)}`}>
                         <option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option>
                       </select>
-                      <select className={`${input} max-w-36`} name="serverId" defaultValue="">
+                      <select className={`${input} max-w-36`} name="serverId" defaultValue="" aria-label={`Ban scope for ${displayName(uid)}`}>
                         <option value="">all servers</option><option value={id}>this server only</option>
                       </select>
                       <button className={buttonDanger}>Ban</button>
