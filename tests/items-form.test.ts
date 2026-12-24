@@ -95,7 +95,7 @@ describe("list filters", () => {
     expect(filterItems(listed, parseFilters({ category: "weapon" }))).toHaveLength(8);
     expect(filterItems(listed, parseFilters({ enabled: "disabled" }))).toHaveLength(0);
     expect(filterItems(listed, parseFilters({ pending: "1" })).map((i) => i.id)).toEqual(["food_jerky"]);
-    expect(filterItems(listed, parseFilters({}))).toHaveLength(67);
+    expect(filterItems(listed, parseFilters({}))).toHaveLength(68);
   });
 });
 
