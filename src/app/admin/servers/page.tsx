@@ -38,7 +38,7 @@ export default async function AdminServers() {
         <h2 className="font-semibold uppercase text-stone-400">Servers</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-stone-500">
+            <thead className="text-stone-400">
               <tr><th className="p-2">Server</th><th>Status</th><th>Last heartbeat</th><th>Actions</th></tr>
             </thead>
             <tbody>
@@ -52,7 +52,7 @@ export default async function AdminServers() {
                       <div className="text-stone-400">{s.region} · {s.host}:{s.port}</div>
                       <div className="text-sm text-stone-300">capacity {s.adminMaxPlayers} players (admin-set)</div>
                       {s.secretRotatedAt ? (
-                        <div className="text-xs text-stone-500">secret rotated {displayTime(s.secretRotatedAt)}</div>
+                        <div className="text-xs text-stone-400">secret rotated {displayTime(s.secretRotatedAt)}</div>
                       ) : (
                         <div className="text-xs text-amber-400">no secret yet: generate one below to let it heartbeat</div>
                       )}
@@ -75,7 +75,7 @@ export default async function AdminServers() {
               })}
             </tbody>
           </table>
-          {!servers.length && <p className="p-2 text-stone-500">No servers registered.</p>}
+          {!servers.length && <p className="p-2 text-stone-400">No servers registered.</p>}
         </div>
       </section>
     </div>

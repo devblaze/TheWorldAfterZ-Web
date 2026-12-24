@@ -38,7 +38,7 @@ export default async function Bans({ searchParams }: { searchParams: SearchParam
       {error && <Notice kind="error">{ERRORS[error] ?? "Request failed."}</Notice>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500"><tr><th className="p-2">Player</th><th>Scope</th><th>Reason</th><th>Expires</th><th>Status</th><th /></tr></thead>
+          <thead className="text-stone-400"><tr><th className="p-2">Player</th><th>Scope</th><th>Reason</th><th>Expires</th><th>Status</th><th /></tr></thead>
           <tbody>
             {bans.map((b) => {
               const active = banActive(b);
@@ -57,7 +57,7 @@ export default async function Bans({ searchParams }: { searchParams: SearchParam
             })}
           </tbody>
         </table>
-        {!bans.length && <p className="p-2 text-stone-500">No bans.</p>}
+        {!bans.length && <p className="p-2 text-stone-400">No bans.</p>}
       </div>
     </div>
   );

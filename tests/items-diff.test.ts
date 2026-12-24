@@ -17,15 +17,15 @@ describe("catalog diff", () => {
     expect(d.total).toBe(0);
     expect(diffSummary(d)).toBe("no changes");
     const first = catalogDiff(null, base);
-    expect(first.added).toHaveLength(67);
+    expect(first.added).toHaveLength(68);
     expect(first.settings).toEqual([]);
-    expect(diffSummary(first)).toBe("67 added");
+    expect(diffSummary(first)).toBe("68 added");
   });
 
   it("reports changed fields, enable/disable, additions, removals and settings", () => {
     let next = edit(base, "food_canned", { weightKg: 0.55, stackMax: 3 });
     next = edit(next, "food_jerky", { enabled: false });
-    const extra = { ...base.items.find((i) => i.id === "food_canned")!, id: "food_rice_bag", netIndex: 67, displayName: "Rice" };
+    const extra = { ...base.items.find((i) => i.id === "food_canned")!, id: "food_rice_bag", netIndex: 68, displayName: "Rice" };
     next = { ...next, items: [...next.items, extra], settings: { ...next.settings, baseCarryKg: 30 } };
     const d = catalogDiff(base, next);
     expect(d.changed.map((c) => [c.id, c.fields])).toEqual([["food_canned", ["stackMax", "weightKg"]], ["food_jerky", ["enabled"]]]);

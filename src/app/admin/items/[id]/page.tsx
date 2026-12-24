@@ -49,7 +49,7 @@ export default async function EditItem({ params, searchParams }: { params: Promi
                 <div><span className="font-semibold">rev {r.rev}</span> · {r.action} · {displayTime(r.at)} · {r.actor?.email ?? "system"}</div>
                 {r.action !== "create" && r.action !== "seed" && rows.length > 0 && (
                   <table className="mt-2 w-full text-xs">
-                    <thead className="text-stone-500"><tr><th className="text-left">Field</th><th className="text-left">Before</th><th className="text-left">After</th></tr></thead>
+                    <thead className="text-stone-400"><tr><th className="text-left">Field</th><th className="text-left">Before</th><th className="text-left">After</th></tr></thead>
                     <tbody>
                       {rows.map((d) => (
                         <tr key={d.path} className="border-t border-stone-800 align-top">
@@ -61,12 +61,12 @@ export default async function EditItem({ params, searchParams }: { params: Promi
                     </tbody>
                   </table>
                 )}
-                {(r.action === "create" || r.action === "seed") && <div className="text-xs text-stone-500">{r.action === "seed" ? "Imported from the game seed." : "Created."}</div>}
+                {(r.action === "create" || r.action === "seed") && <div className="text-xs text-stone-400">{r.action === "seed" ? "Imported from the game seed." : "Created."}</div>}
               </li>
             );
           })}
         </ol>
-        {revisions.length === 50 && <p className="text-xs text-stone-500">Showing the latest 50 revisions.</p>}
+        {revisions.length === 50 && <p className="text-xs text-stone-400">Showing the latest 50 revisions.</p>}
       </section>
     </div>
   );

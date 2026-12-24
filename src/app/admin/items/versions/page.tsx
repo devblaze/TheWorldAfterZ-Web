@@ -19,7 +19,7 @@ export default async function VersionsPage() {
       <h1 className="text-2xl font-bold uppercase tracking-widest text-amber-500">Catalog versions</h1>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500"><tr><th className="p-2">Version</th><th>Hash</th><th>Published</th><th>Publisher</th><th>Items</th><th>Note</th></tr></thead>
+          <thead className="text-stone-400"><tr><th className="p-2">Version</th><th>Hash</th><th>Published</th><th>Publisher</th><th>Items</th><th>Note</th></tr></thead>
           <tbody>
             {versions.map((v) => (
               <tr key={v.version} className="border-t border-stone-800 align-top">
@@ -37,7 +37,7 @@ export default async function VersionsPage() {
             ))}
           </tbody>
         </table>
-        {!versions.length && <p className="p-2 text-stone-500">Nothing published yet.</p>}
+        {!versions.length && <p className="p-2 text-stone-400">Nothing published yet.</p>}
       </div>
       <section className="space-y-2">
         <h2 className="font-semibold uppercase text-stone-400">Game servers</h2>

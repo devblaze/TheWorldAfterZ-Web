@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </nav>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
-        <footer className="border-t border-stone-800 py-4 text-center text-xs text-stone-600">
+        <footer className="border-t border-stone-800 py-4 text-center text-xs text-stone-400">
           TheWorldAfterZ. Stay quiet, stay alive.
         </footer>
       </body>

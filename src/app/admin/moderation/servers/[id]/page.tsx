@@ -40,13 +40,13 @@ export default async function ServerPlayers({ params, searchParams }: { params: 
       <p className="text-sm"><Link className="underline" href="/admin/moderation">Back</Link></p>
       {done && MESSAGES[done] && <Notice>{MESSAGES[done]}</Notice>}
       {error && <Notice kind="error">{ERRORS[error] ?? "Request failed."}</Notice>}
-      {!fresh && <p className="text-stone-500">No recent player list from this server (it must report playerAccountIds in its heartbeat).</p>}
+      {!fresh && <p className="text-stone-400">No recent player list from this server (it must report playerAccountIds in its heartbeat).</p>}
       <table className="w-full text-left text-sm">
-        <thead className="text-stone-500"><tr><th className="p-2">Player</th><th>Admitted</th><th>Actions</th></tr></thead>
+        <thead className="text-stone-400"><tr><th className="p-2">Player</th><th>Admitted</th><th>Actions</th></tr></thead>
         <tbody>
           {ids.map((uid) => {
             const u = byId.get(uid);
-            if (!u) return <tr key={uid} className="border-t border-stone-800"><td className="p-2 text-stone-500">unknown account</td><td /><td /></tr>;
+            if (!u) return <tr key={uid} className="border-t border-stone-800"><td className="p-2 text-stone-400">unknown account</td><td /><td /></tr>;
             const target = computeStanding(u, u.gameAdmin);
             return (
               <tr key={uid} className="border-t border-stone-800 align-top">
@@ -56,19 +56,19 @@ export default async function ServerPlayers({ params, searchParams }: { params: 
                   {canKick(me, target) && (
                     <form action={`/api/admin/moderation/servers/${id}/kick`} method="post" className="flex gap-2">
                       <input type="hidden" name="userId" value={uid} />
-                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" />
+                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" aria-label={`Kick reason for ${displayName(uid)}`} />
                       <button className={buttonSecondary}>Kick</button>
                     </form>
                   )}
                   {canBan(me, target) && (
                     <form action="/api/admin/moderation/bans" method="post" className="flex flex-wrap gap-2">
                       <input type="hidden" name="userId" value={uid} />
-                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" />
-                      <input className={`${input} max-w-24`} name="amount" type="number" min={1} max={525600} placeholder="permanent" />
-                      <select className={`${input} max-w-28`} name="unit" defaultValue="hours">
+                      <input className={input} name="reason" maxLength={BAN_MAX_REASON} placeholder="reason (optional)" aria-label={`Ban reason for ${displayName(uid)}`} />
+                      <input className={`${input} max-w-24`} name="amount" type="number" min={1} max={525600} placeholder="permanent" aria-label={`Ban duration for ${displayName(uid)}`} />
+                      <select className={`${input} max-w-28`} name="unit" defaultValue="hours" aria-label={`Ban duration unit for ${displayName(uid)}`}>
                         <option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option>
                       </select>
-                      <select className={`${input} max-w-36`} name="serverId" defaultValue="">
+                      <select className={`${input} max-w-36`} name="serverId" defaultValue="" aria-label={`Ban scope for ${displayName(uid)}`}>
                         <option value="">all servers</option><option value={id}>this server only</option>
                       </select>
                       <button className={buttonDanger}>Ban</button>
