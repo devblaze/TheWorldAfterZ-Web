@@ -157,13 +157,27 @@ describe("server items endpoint: auth", () => {
     await expectError(await getItems({ s: null, cookieUser: owner.id }), 401, "invalid_server");
   });
 
-  it("counts toward the per-server rate limit", async () => {
+  // The limiter uses fixed windows; freeze Date mid-window so the run can't straddle a reset.
+  // Only Date is faked, so Prisma and async I/O keep real timers.
+  const inOneWindow = async (body: () => Promise<void>) => {
+    const { windowMs } = SERVER_LIMITS.items;
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now - (now % windowMs) + windowMs / 2);
+    try {
+      await body();
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it("counts toward the per-server rate limit", () => inOneWindow(async () => {
     for (let i = 0; i < SERVER_LIMITS.items.limit; i++) expect((await getItems()).status).toBe(404);
     const res = await getItems();
     await expectError(res, 429, "rate_limited");
     expect(res.headers.get("retry-after")).toBeTruthy();
     expect((await getItems({ s: B })).status).toBe(404);
-  });
+  }));
 });
 
 describe("seed import (owner only)", () => {
