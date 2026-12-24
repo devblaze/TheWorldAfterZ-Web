@@ -112,7 +112,7 @@ npm run smoke:prod -- --wait-for-deploy
 
 Cloudflare 403 classification lives in [scripts/smoke-prod-lib.ts](../scripts/smoke-prod-lib.ts) and is covered by `tests/smoke-prod-lib.test.ts` (`npm test`).
 
-It checks that `/` returns 200, that every `/screens/*.webp` path in `src/content/screens.ts` returns 200 `image/webp`, and that headless Chrome can load `/`, `/login`, and `/register` with zero CSP console errors, no failed requests or page errors, and every `<img>` decoded. `/favicon.ico` is ignored (the repo has no favicon).
+It checks that `/` returns 200, that every `/screens/*.webp` path in `src/content/screens.ts` returns 200 `image/webp`, and that headless Chrome can load `/`, `/login`, and `/register` with zero CSP console errors, no failed requests or page errors, and every `<img>` decoded. `/favicon.ico` is ignored (favicon and apple-touch-icon requests are browser-internal noise, listed in `IGNORED_PATHS` in `scripts/smoke-prod.ts` alongside `/apple-touch-icon.png` and `/apple-touch-icon-precomposed.png`).
 
 ### Deploy signal
 
