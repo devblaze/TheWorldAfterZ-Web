@@ -61,16 +61,16 @@ export function Gallery({ items }: { items: Screen[] }) {
               <img src={cur.src} alt={cur.alt} decoding="async" className="absolute inset-0 size-full object-contain" />
             </div>
             <figcaption className="mt-2 flex items-center gap-3 text-sm">
-              <button type="button" onClick={() => step(-1)} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600" aria-label="Previous screenshot">
+              <button type="button" onClick={() => step(-1)} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500" aria-label="Previous screenshot">
                 ←
               </button>
               <span className="flex-1 text-center" aria-live="polite">
                 {cur.caption} <span className="text-stone-400">({i! + 1} / {items.length})</span>
               </span>
-              <button type="button" onClick={() => step(1)} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600" aria-label="Next screenshot">
+              <button type="button" onClick={() => step(1)} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500" aria-label="Next screenshot">
                 →
               </button>
-              <button type="button" onClick={() => dialog.current?.close()} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600" aria-label="Close" autoFocus>
+              <button type="button" onClick={() => dialog.current?.close()} className="rounded border border-stone-700 px-3 py-1 hover:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500" aria-label="Close" autoFocus>
                 ✕
               </button>
             </figcaption>

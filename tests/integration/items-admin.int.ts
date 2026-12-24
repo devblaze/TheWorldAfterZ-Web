@@ -287,7 +287,20 @@ describe("disable / enable", () => {
 });
 
 describe("per-user rate limit on admin item routes", () => {
-  it(`allows ${ADMIN_ITEM_LIMITS.mutate.account} mutations a minute per user, then 429 with Retry-After; other users are unaffected`, async () => {
+  // The limiter uses fixed 60 s windows; freeze Date 30 s into the current minute so the run can't straddle a reset.
+  // Only Date is faked, so Prisma and async I/O keep real timers.
+  const inOneWindow = async (body: () => Promise<void>) => {
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now - (now % 60_000) + 30_000);
+    try {
+      await body();
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it(`allows ${ADMIN_ITEM_LIMITS.mutate.account} mutations a minute per user, then 429 with Retry-After; other users are unaffected`, () => inOneWindow(async () => {
     for (let i = 0; i < ADMIN_ITEM_LIMITS.mutate.account; i++) {
       // Invalid bodies count too (the gate runs before validation).
       expect((await create(site.id, { id: "x" })).status).toBe(400);
@@ -298,16 +311,16 @@ describe("per-user rate limit on admin item routes", () => {
     await expectError(await disable(site.id, "food_canned"), 429, "rate_limited");
     expect(await prisma.item.count({ where: { id: "food_x3" } })).toBe(0);
     expect((await disable(site2.id, "food_rice_bag")).status).toBe(200);
-  });
+  }));
 
-  it(`allows ${ADMIN_ITEM_LIMITS.publish.account} publishes a minute per owner (publish, Save-and-publish)`, async () => {
+  it(`allows ${ADMIN_ITEM_LIMITS.publish.account} publishes a minute per owner (publish, Save-and-publish)`, () => inOneWindow(async () => {
     for (let i = 0; i < ADMIN_ITEM_LIMITS.publish.account; i++) expect([200, 409]).toContain((await publish(owner.id)).status);
     await expectError(await publish(owner.id), 429, "rate_limited");
     const { fields, rev } = await current("food_canned");
     await expectError(await update(owner.id, "food_canned", { expectedRev: rev, fields, publish: true }), 429, "rate_limited");
     // Plain draft saves still have room in the mutate bucket.
     expect((await update(owner.id, "food_canned", { expectedRev: rev, fields })).status).toBe(200);
-  });
+  }));
 });
 
 describe("read side: capability labels, list and history", () => {
