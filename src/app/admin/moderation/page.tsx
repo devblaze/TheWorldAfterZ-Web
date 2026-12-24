@@ -88,7 +88,7 @@ export default async function Moderation({ searchParams }: { searchParams: Searc
       <section className="space-y-3">
           <h2 className="font-semibold uppercase text-stone-400">Promote a player</h2>
           <form action="/api/admin/moderation/admins" method="post" className="flex gap-3 text-sm">
-            <input className={input} name="email" type="email" required maxLength={254} placeholder="exact email of a verified player" />
+            <input className={input} name="email" type="email" required maxLength={254} placeholder="exact email of a verified player" aria-label="Email of the player to promote" />
             <button className={button}>Promote</button>
           </form>
           <p className="text-xs text-stone-400">New game admins start with no powers. Only the owner can grant them.</p>

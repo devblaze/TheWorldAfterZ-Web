@@ -52,8 +52,8 @@ export default async function AdminBugReports({ searchParams }: { searchParams: 
           <option value="">All modes</option>
           {NET_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
-        <input className={input} name="build" defaultValue={build} placeholder="build version or family" />
-        <input className={input} name="server" defaultValue={server} placeholder="server id or name" />
+        <input className={input} name="build" defaultValue={build} placeholder="build version or family" aria-label="Build version or family" />
+        <input className={input} name="server" defaultValue={server} placeholder="server id or name" aria-label="Server id or name" />
         <button className="rounded border border-stone-600 px-3 py-2 hover:border-amber-600">Filter</button>
       </form>
       <div className="overflow-x-auto">
