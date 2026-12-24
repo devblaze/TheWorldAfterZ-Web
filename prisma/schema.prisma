@@ -52,6 +52,7 @@ model User {
   itemRevisions       ItemRevision[]
   catalogVersions     CatalogVersion[]
   catalogSettings     CatalogSettings[]
+  acknowledgedAlerts  ServerAlert[]
 }
 
 model AccessKey {
@@ -235,8 +236,28 @@ model OfficialServer {
   sessions    ServerSession[]
   commands    ServerCommand[]
   bans        PlayerBan[]
+  alerts      ServerAlert[]
 
   @@index([status, lastHeartbeatAt])
+}
+
+// Alert POSTed by an official server (POST /api/servers/alerts, docs/server-alerts.md), e.g. a corrupt world DB. Admin-only to read.
+model ServerAlert {
+  id               String         @id @default(cuid())
+  serverId         String
+  server           OfficialServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  code             String
+  severity         String
+  message          String
+  payload          Json // the validated request body
+  createdAt        DateTime       @default(now())
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  acknowledgedBy   User?          @relation(fields: [acknowledgedById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([acknowledgedAt, createdAt])
+  @@index([serverId, createdAt])
 }
 
 // Single-use, 60 s ticket minted by the site. Only the sha256 is stored.

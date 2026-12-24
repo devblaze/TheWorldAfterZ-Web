@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { unacknowledgedAlertCount } from "@/lib/server-alerts";
 import { requireAdminPage } from "@/lib/session";
 import { adminListStatus, adminListStatusClass } from "@/lib/servers";
 import { CreateServerForm, ServerActions } from "./ServerForms";
@@ -15,6 +17,7 @@ const displayTime = (date: Date) => new Intl.DateTimeFormat("en-GB", {
 export default async function AdminServers() {
   await requireAdminPage();
   // Never select secretHash.
+  const openAlerts = await unacknowledgedAlertCount(prisma);
   const servers = await prisma.officialServer.findMany({
     select: {
       id: true, name: true, region: true, host: true, port: true, status: true, gameBuild: true, buildFamily: true,
@@ -30,6 +33,13 @@ export default async function AdminServers() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold uppercase tracking-widest text-amber-500">Official servers</h1>
+      {openAlerts > 0 && (
+        <p role="status" className="rounded border border-red-800 bg-red-950/60 p-3 text-sm text-red-200">
+          <Link className="font-semibold underline hover:text-amber-500" href="/admin/alerts?filter=unacknowledged">
+            {openAlerts} unacknowledged server alert{openAlerts === 1 ? "" : "s"}
+          </Link>
+        </p>
+      )}
       <section className="space-y-3">
         <h2 className="font-semibold uppercase text-stone-400">Register</h2>
         <CreateServerForm />

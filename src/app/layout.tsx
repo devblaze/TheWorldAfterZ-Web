@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { canAccessBugReports, canAccessPanel, loadStanding } from "@/lib/moderation";
+import { unacknowledgedAlertCount } from "@/lib/server-alerts";
 import { currentUser } from "@/lib/session";
 import "./globals.css";
 
@@ -17,6 +18,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const standing = user ? await loadStanding(prisma, user) : null;
   const moderator = !!standing && canAccessPanel(standing);
   const bugReports = !!standing && canAccessBugReports(standing);
+  const openAlerts = user?.role === "ADMIN" ? await unacknowledgedAlertCount(prisma) : 0;
   const link = "hover:text-amber-500";
   return (
     <html lang="en">
@@ -38,6 +40,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Link className={link} href="/admin/users">Users</Link>
                     <Link className={link} href="/admin/servers">Servers</Link>
                     <Link className={link} href="/admin/items">Items</Link>
+                    <Link className={link} href="/admin/alerts">
+                      Alerts{openAlerts > 0 && <span className="ml-1 rounded bg-red-800 px-1.5 text-xs text-stone-100">{openAlerts}<span className="sr-only"> unacknowledged</span></span>}
+                    </Link>
                   </>
                 )}
                 {bugReports && <Link className={link} href="/admin/bug-reports">Bug reports</Link>}
