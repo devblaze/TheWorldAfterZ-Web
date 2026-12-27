@@ -37,15 +37,15 @@ export const ITEM_LIMITS = {
 // Append-only, like the game enums. Lowercase strings on the wire.
 export const CATEGORIES = ["weapon", "ammo", "food", "water", "medical", "material", "tool", "throwable", "clothing", "attachment"] as const;
 export const EQUIP_SLOTS = ["head", "body", "legs", "feet", "back", "hands", "vest"] as const;
-export const MODS = ["suppressor", "optic", "grip", "filter_red", "filter_green"] as const;
+export const MODS = ["suppressor", "optic", "grip", "filter_red", "filter_green", "optic_scope", "grip_angled", "muzzle_brake", "weapon_light", "mag_extended"] as const;
 export const EFFECT_TYPES = ["food", "water", "heal", "warmth", "stop_bleeding"] as const;
 /** The game's Consumable set (ItemDefinition.Consumable): only these categories may carry effects. */
 export const CONSUMABLE_CATEGORIES: readonly Category[] = ["food", "water", "medical"];
 
 export type Category = (typeof CATEGORIES)[number];
 
-/** The 8 baked WeaponDefinition items (netIndex 0..7): category locked, only WEAPON_EDITABLE fields may change. */
-export const BAKED_WEAPONS = ["weapon_pistol", "weapon_revolver", "weapon_shotgun_pump", "weapon_rifle_hunting", "weapon_ak", "weapon_knife", "weapon_bat", "weapon_axe"] as const;
+/** The 9 baked WeaponDefinition items (netIndex 0..7 and 85, weapon_crowbar): category locked, only WEAPON_EDITABLE fields may change. */
+export const BAKED_WEAPONS = ["weapon_pistol", "weapon_revolver", "weapon_shotgun_pump", "weapon_rifle_hunting", "weapon_ak", "weapon_knife", "weapon_bat", "weapon_axe", "weapon_crowbar"] as const;
 /** Fields of a weapon the admin may change (combat tuning stays in Unity). */
 export const WEAPON_EDITABLE = ["size", "weightKg", "stackMax", "durabilityMax", "ammoType"] as const;
 /** Battery items whose drain uses the constant 1000 units; durabilityMax must stay 1000 until the game reads the definition. */
@@ -122,7 +122,8 @@ function crossField(v: FieldsLike, ctx: z.RefinementCtx) {
   if (v.handsOnly && v.stackMax !== 1) issue("stackMax", "hands-only items cannot stack");
 }
 
-const sortEffects = <T extends { effects: Effect[] }>(v: T): T => ({ ...v, effects: [...v.effects].sort((a, b) => EFFECT_TYPES.indexOf(a.type) - EFFECT_TYPES.indexOf(b.type)) });
+// By type string (code point), as the game's seed orders them (med_saline_bag: heal before water).
+const sortEffects = <T extends { effects: Effect[] }>(v: T): T => ({ ...v, effects: [...v.effects].sort((a, b) => codePointCompare(a.type, b.type)) });
 
 export const ItemFields = z.strictObject(fieldsShape).superRefine(crossField).transform(sortEffects);
 export type ItemFields = z.output<typeof ItemFields>;
@@ -193,7 +194,7 @@ export function checkCatalog(payload: CatalogPayload, previous: CatalogPayload |
   }
   for (const it of payload.items) {
     if ((BATTERY_ITEMS as readonly string[]).includes(it.id) && it.durabilityMax !== ITEM_LIMITS.batteryUnits) errors.push(`${it.id}: durabilityMax must stay ${ITEM_LIMITS.batteryUnits} (battery units) in v1`);
-    if ((BAKED_WEAPONS as readonly string[]).includes(it.id) !== (it.category === "weapon")) errors.push(`${it.id}: category weapon is reserved for the 8 baked weapons and cannot change`);
+    if ((BAKED_WEAPONS as readonly string[]).includes(it.id) !== (it.category === "weapon")) errors.push(`${it.id}: category weapon is reserved for the 9 baked weapons and cannot change`);
   }
   if (Buffer.byteLength(JSON.stringify(payload)) > ITEM_LIMITS.payloadBytesMax) errors.push("payload larger than 1 MiB");
   const grids = payload.items.filter((it) => it.enabled && it.container).map((it) => it.container!);
@@ -239,7 +240,7 @@ export function createViolations(f: ItemFields): string[] {
 /**
  * Canonical JSON for the catalog `hash` (contract section 3.6), pinned so the game can recompute it in C#:
  * UTF-8; object keys sorted by Unicode code point; no whitespace; null values kept; `_`-prefixed keys dropped; arrays
- * in their given order (items sorted by netIndex, effects by type); numbers in shortest round-trip form (ECMAScript
+ * in their given order (items sorted by netIndex, effects by type string in code point order); numbers in shortest round-trip form (ECMAScript
  * Number#toString, integers without ".0"); strings escaped as JSON.stringify does (the schema allows no control
  * characters except \n, so only \" \\ and \n escapes occur).
  */

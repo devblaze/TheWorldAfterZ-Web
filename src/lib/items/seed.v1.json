@@ -2,7 +2,7 @@
  "_comment": "Generated from the committed Unity ItemDefinition/WeaponDefinition .asset files, in ItemDatabase.asset order (netIndex = index in that list). Same shape as the CONTRACT.md item objects. null = the game has no such value (never invented). Weapon combat stats and art/presentation fields are not included. '_source' is a per-item provenance note, dropped on import.",
  "_sourceRepo": "devblaze/TheWorldAfterZ",
  "_sourceBranch": "main",
- "_sourceCommit": "3dfae3834303edace02a7931dfb8f54fc6dc898a",
+ "_sourceCommit": "d19e76b921f0fe23fdfc903a51ff02aaefae090e",
  "_sourceDatabase": "Assets/_Project/Data/Items/ItemDatabase.asset",
  "_sourceCode": [
   "Assets/_Project/Scripts/Items/ItemDefinition.cs",
@@ -42,7 +42,7 @@
   "baseCarryKg": 25,
   "baseSlots": 18
  },
- "count": 68,
+ "count": 87,
  "items": [
   {
    "id": "weapon_pistol",
@@ -1818,7 +1818,461 @@
    "ammoType": null,
    "grantsMod": null,
    "effects": []
+  },
+  {
+   "id": "att_optic_scope",
+   "netIndex": 68,
+   "enabled": true,
+   "displayName": "Rifle Scope",
+   "description": "Magnified scope. Drag onto a hunting rifle or AK. Zooms ADS far in.",
+   "category": "attachment",
+   "weightKg": 0.55,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "optic_scope",
+   "effects": []
+  },
+  {
+   "id": "att_grip_angled",
+   "netIndex": 69,
+   "enabled": true,
+   "displayName": "Angled Foregrip",
+   "description": "Angled foregrip. Drag onto a long gun. Steadies move-spread and recoil.",
+   "category": "attachment",
+   "weightKg": 0.16,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "grip_angled",
+   "effects": []
+  },
+  {
+   "id": "att_muzzle_brake",
+   "netIndex": 70,
+   "enabled": true,
+   "displayName": "Muzzle Brake",
+   "description": "Drag onto a firearm. Cuts recoil; takes the muzzle, so no suppressor with it.",
+   "category": "attachment",
+   "weightKg": 0.22,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "muzzle_brake",
+   "effects": []
+  },
+  {
+   "id": "att_weapon_light",
+   "netIndex": 71,
+   "enabled": true,
+   "displayName": "Weapon Light",
+   "description": "Rail light. Drag onto a firearm.",
+   "category": "attachment",
+   "weightKg": 0.24,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "weapon_light",
+   "effects": []
+  },
+  {
+   "id": "att_mag_extended",
+   "netIndex": 72,
+   "enabled": true,
+   "displayName": "Extended Magazine",
+   "description": "Drag onto a firearm for extra rounds per magazine.",
+   "category": "attachment",
+   "weightKg": 0.35,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": "mag_extended",
+   "effects": []
+  },
+  {
+   "id": "med_tourniquet",
+   "netIndex": 73,
+   "enabled": true,
+   "displayName": "Tourniquet",
+   "description": "",
+   "category": "medical",
+   "weightKg": 0.08,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "heal",
+     "amount": 5
+    },
+    {
+     "type": "stop_bleeding",
+     "levels": 2,
+     "chance": 1
+    }
+   ]
+  },
+  {
+   "id": "med_saline_bag",
+   "netIndex": 74,
+   "enabled": true,
+   "displayName": "Saline Bag",
+   "description": "",
+   "category": "medical",
+   "weightKg": 0.6,
+   "stackMax": 2,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "heal",
+     "amount": 35
+    },
+    {
+     "type": "water",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "med_morphine",
+   "netIndex": 75,
+   "enabled": true,
+   "displayName": "Morphine Injector",
+   "description": "",
+   "category": "medical",
+   "weightKg": 0.06,
+   "stackMax": 4,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "heal",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "food_mre",
+   "netIndex": 76,
+   "enabled": true,
+   "displayName": "MRE Ration",
+   "description": "",
+   "category": "food",
+   "weightKg": 0.7,
+   "stackMax": 3,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "food",
+     "amount": 75
+    },
+    {
+     "type": "water",
+     "amount": 15
+    }
+   ]
+  },
+  {
+   "id": "water_canteen",
+   "netIndex": 77,
+   "enabled": true,
+   "displayName": "Canteen",
+   "description": "",
+   "category": "water",
+   "weightKg": 0.9,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "water",
+     "amount": 65
+    }
+   ]
+  },
+  {
+   "id": "water_tablets",
+   "netIndex": 78,
+   "enabled": true,
+   "displayName": "Water Tablets",
+   "description": "",
+   "category": "water",
+   "weightKg": 0.04,
+   "stackMax": 10,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": [
+    {
+     "type": "water",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "tool_binoculars",
+   "netIndex": 79,
+   "enabled": true,
+   "displayName": "Binoculars",
+   "description": "",
+   "category": "tool",
+   "weightKg": 0.65,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "tool_compass",
+   "netIndex": 80,
+   "enabled": true,
+   "displayName": "Compass",
+   "description": "",
+   "category": "tool",
+   "weightKg": 0.08,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "tool_walkie_talkie",
+   "netIndex": 81,
+   "enabled": true,
+   "displayName": "Walkie-Talkie",
+   "description": "",
+   "category": "tool",
+   "weightKg": 0.35,
+   "stackMax": 1,
+   "size": {
+    "w": 1,
+    "h": 2
+   },
+   "handsOnly": false,
+   "durabilityMax": 100,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "tool_gun_cleaning_kit",
+   "netIndex": 82,
+   "enabled": true,
+   "displayName": "Gun Cleaning Kit",
+   "description": "",
+   "category": "tool",
+   "weightKg": 0.45,
+   "stackMax": 1,
+   "size": {
+    "w": 2,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 5,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "tool_battery_pack",
+   "netIndex": 83,
+   "enabled": true,
+   "displayName": "Battery Pack",
+   "description": "",
+   "category": "tool",
+   "weightKg": 0.25,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 100,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "tool_matchbox",
+   "netIndex": 84,
+   "enabled": true,
+   "displayName": "Matchbox",
+   "description": "",
+   "category": "tool",
+   "weightKg": 0.03,
+   "stackMax": 5,
+   "size": {
+    "w": 1,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 20,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "weapon_crowbar",
+   "netIndex": 85,
+   "enabled": true,
+   "displayName": "Crowbar",
+   "description": "Heavy steel bar. Jab it at the head.",
+   "category": "weapon",
+   "weightKg": 2,
+   "stackMax": 1,
+   "size": {
+    "w": 3,
+    "h": 1
+   },
+   "handsOnly": false,
+   "durabilityMax": 350,
+   "wearable": null,
+   "container": null,
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
+  },
+  {
+   "id": "cloth_backpack_tactical",
+   "netIndex": 86,
+   "enabled": true,
+   "displayName": "Tactical Backpack",
+   "description": "",
+   "category": "clothing",
+   "weightKg": 1.8,
+   "stackMax": 1,
+   "size": {
+    "w": 4,
+    "h": 3
+   },
+   "handsOnly": false,
+   "durabilityMax": null,
+   "wearable": {
+    "slot": "back",
+    "insulationC": 0,
+    "waterproofing": null,
+    "wetnessAbsorption": null,
+    "carryBonusKg": 35,
+    "slotBonus": 16
+   },
+   "container": {
+    "w": 5,
+    "h": 3,
+    "maxWeightKg": null
+   },
+   "ammoType": null,
+   "grantsMod": null,
+   "effects": []
   }
  ],
- "_descriptionsSource": "devblaze/TheWorldAfterZ PR #180 docs/items/item-definitions.seed.json @ b27919e5 (15 descriptions fixed: YAML line wraps and quotes)"
+ "_descriptionsSource": "devblaze/TheWorldAfterZ PR #180 docs/items/item-definitions.seed.json @ b27919e5 (15 descriptions fixed: YAML line wraps and quotes)",
+ "_itemsSource": "Matches game main d19e76b92 (Gitea PR #7, docs/items/item-definitions.seed.json): 19 items appended at netIndex 68..86"
 }

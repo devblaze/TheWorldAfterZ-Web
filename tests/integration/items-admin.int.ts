@@ -33,7 +33,7 @@ const enableRoute = await import("@/app/api/admin/items/[id]/enable/route");
 const itemsRoute = await import("@/app/api/servers/[id]/items/route");
 
 const BASE = process.env.AUTH_URL!;
-const SEED_HASH = "d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a";
+const SEED_HASH = "062356206817d4b8e924a4e15898dd2ae9505a94e2f4639ec97650204355f9cb";
 const emails: string[] = [];
 const serverIds: string[] = [];
 type User = { id: string };
@@ -125,7 +125,7 @@ const getItems = async (s: { id: string; secret: string }) => {
 };
 
 describe("pinned catalog hash, end to end", () => {
-  it("the served hash of the imported seed equals the game's value at 51e23691 (TWAZ-112, PR #183)", async () => {
+  it("the served hash of the imported seed equals the game's value at d19e76b92 (Gitea PR #7)", async () => {
     const s = await makeServer();
     const body = await (await getItems(s)).json();
     expect(body.hash).toBe(SEED_HASH);
@@ -159,7 +159,7 @@ describe("create", () => {
     const res = await create(site.id, { id: "food_rice_bag", fields: rice });
     expect(res.status).toBe(200);
     const b = await res.json();
-    expect(b).toMatchObject({ ok: true, rev: 1, published: null, item: { id: "food_rice_bag", netIndex: 68, enabled: true, description: "Dry rice.\nBoil first." } });
+    expect(b).toMatchObject({ ok: true, rev: 1, published: null, item: { id: "food_rice_bag", netIndex: 87, enabled: true, description: "Dry rice.\nBoil first." } });
     await expectError(await create(site.id, { id: "food_rice_bag", fields: rice }), 409, "conflict");
   });
 
@@ -213,7 +213,7 @@ describe("update", () => {
     expect((await save("-5", rev)).status).toBe(200);
     expect(await water("med_painkillers")).toEqual({ type: "water", amount: -5 });
     expect((await save("10", rev + 1)).status).toBe(200);
-    expect((await current("med_painkillers")).fields.effects).toEqual([{ type: "water", amount: 10 }, { type: "heal", amount: 8 }]);
+    expect((await current("med_painkillers")).fields.effects).toEqual([{ type: "heal", amount: 8 }, { type: "water", amount: 10 }]);
     for (const amount of [0, 101, -101]) {
       const b = await expectError(await update(site.id, "med_painkillers", { expectedRev: rev + 2, fields: { ...fields, effects: [...fields.effects, { type: "water", amount }] } }), 400, "invalid input");
       expect(b.issues.map((i: { path: string }) => i.path)).toContain(`fields.effects.${fields.effects.length}.amount`);
@@ -257,7 +257,7 @@ describe("Save-and-publish (owner)", () => {
     const after = await (await getItems(s)).json();
     expect(after.version).toBe(before.version + 1);
     expect(after.items.find((i: { id: string }) => i.id === "food_jerky").weightKg).toBe(0.21);
-    expect(after.items.find((i: { id: string }) => i.id === "food_rice_bag")).toMatchObject({ netIndex: 68 }); // pending drafts ride along
+    expect(after.items.find((i: { id: string }) => i.id === "food_rice_bag")).toMatchObject({ netIndex: 87 }); // pending drafts ride along
     expect((await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "Item" WHERE "publishedRev" IS DISTINCT FROM "rev"`)[0].n).toBe(BigInt(0));
   });
 
@@ -337,7 +337,7 @@ describe("read side: capability labels, list and history", () => {
 
   it("lists items with pending flags and shows per-revision diffs", async () => {
     const { items, latest } = await listItems();
-    expect(items).toHaveLength(70);
+    expect(items).toHaveLength(89);
     expect(latest?.version).toBeGreaterThan(1);
     expect(items.find((i) => i.id === "food_canned")?.pending).toBe(false); // last saved unchanged (no-op) after a publish
     expect(items.filter((i) => i.pending).map((i) => i.id)).toEqual([]);

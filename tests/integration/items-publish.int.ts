@@ -104,8 +104,8 @@ describe("empty catalog", () => {
     expect(ok.status).toBe(200);
     const [v] = await view.listVersions();
     v1 = v.version;
-    expect(v).toMatchObject({ itemCount: 68, publisher: mail("owner"), restoredFrom: null });
-    expect(v.hash).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a"); // game 14685039 (Gitea PR #7)
+    expect(v).toMatchObject({ itemCount: 87, publisher: mail("owner"), restoredFrom: null });
+    expect(v.hash).toBe("062356206817d4b8e924a4e15898dd2ae9505a94e2f4639ec97650204355f9cb"); // game d19e76b92 (Gitea PR #7)
   });
 });
 
@@ -148,7 +148,7 @@ describe("versions and per-version view", () => {
   it("lists versions newest first with hash, time, publisher, item count and note", async () => {
     const vs = await view.listVersions();
     expect(vs.map((v) => v.version)).toEqual([v1 + 1, v1]);
-    expect(vs[0]).toMatchObject({ itemCount: 68, publisher: mail("owner"), note: "canned + jerky" });
+    expect(vs[0]).toMatchObject({ itemCount: 87, publisher: mail("owner"), note: "canned + jerky" });
     expect(vs[0].publishedAt).toBeInstanceOf(Date);
   });
 
@@ -159,7 +159,7 @@ describe("versions and per-version view", () => {
     expect(v2!.rollbackDiff).toBeNull(); // live
     const first = await view.versionView(v1);
     expect(first!.against).toBeNull();
-    expect(first!.diff.added).toHaveLength(68);
+    expect(first!.diff.added).toHaveLength(87);
     expect(first!.rollbackDiff!.changed.map((c) => c.id).sort()).toEqual(["food_canned", "food_jerky"]);
     expect((await view.versionView(v1, v1 + 1))!.diff.changed).toHaveLength(2);
     expect(await view.versionView(v1 + 99)).toBeNull();
@@ -243,14 +243,14 @@ describe("typed confirms are enforced on the server", () => {
     expect(await prisma.item.count()).toBe(0);
     expect((await raw(seedRoute.POST as never, path, site.id, {})).status).toBe(403);
     expect((await raw(seedRoute.POST as never, path, owner.id, { confirm: "SEED" })).status).toBe(200);
-    expect(await prisma.item.count()).toBe(68);
+    expect(await prisma.item.count()).toBe(87);
   });
 });
 
 describe("hydration publish checks", () => {
   it("a draft whose water amount is 0 or out of range cannot be published; the seed's hydration publishes as is", async () => {
     const [live] = await view.listVersions();
-    expect(live.hash).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a");
+    expect(live.hash).toBe("062356206817d4b8e924a4e15898dd2ae9505a94e2f4639ec97650204355f9cb");
     for (const amount of [0, 101, -101]) {
       await edit("food_jerky", { effects: [{ type: "food", amount: 20 }, { type: "water", amount }] });
       expect((await view.publishPreview()).check.errors.join()).toMatch(/food_jerky: effects\.1\.amount/);

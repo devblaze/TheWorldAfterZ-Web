@@ -92,10 +92,10 @@ describe("list filters", () => {
   });
   it("filters by text (id or name), category, state and pending", () => {
     expect(filterItems(listed, parseFilters({ q: "backpack" })).every((i) => i.id.includes("backpack") || i.displayName.toLowerCase().includes("backpack"))).toBe(true);
-    expect(filterItems(listed, parseFilters({ category: "weapon" }))).toHaveLength(8);
+    expect(filterItems(listed, parseFilters({ category: "weapon" }))).toHaveLength(9);
     expect(filterItems(listed, parseFilters({ enabled: "disabled" }))).toHaveLength(0);
     expect(filterItems(listed, parseFilters({ pending: "1" })).map((i) => i.id)).toEqual(["food_jerky"]);
-    expect(filterItems(listed, parseFilters({}))).toHaveLength(68);
+    expect(filterItems(listed, parseFilters({}))).toHaveLength(87);
   });
 });
 
