@@ -25,7 +25,20 @@ export const ServerAlertRequest = z.strictObject({
 });
 export type ServerAlertBody = z.infer<typeof ServerAlertRequest>;
 
-export const alertMessage = (b: ServerAlertBody) => `World store corrupt (${b.backend})${b.reason ? `: ${b.reason}` : ""}`;
+export type NonceRelation = "match" | "different" | "no_heartbeat";
+
+/** How the alert's instance_nonce relates to the stored one from the latest heartbeat. Informational only, never a reject reason. */
+export const nonceRelation = (stored: string | null, reported: string): NonceRelation =>
+  stored === null ? "no_heartbeat" : stored === reported ? "match" : "different";
+
+const NONCE_NOTE: Record<NonceRelation, string> = {
+  match: "",
+  different: " (instance nonce differs from the last heartbeat; expected when the server halted at boot before heartbeating)",
+  no_heartbeat: " (server had not sent a heartbeat yet)",
+};
+
+export const alertMessage = (b: ServerAlertBody, nonce: NonceRelation = "match") =>
+  `World store corrupt (${b.backend})${b.reason ? `: ${b.reason}` : ""}${NONCE_NOTE[nonce]}`;
 
 type Db = PrismaClient | Prisma.TransactionClient;
 

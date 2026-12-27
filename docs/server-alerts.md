@@ -27,6 +27,17 @@ Body: `application/json`, at most 4 KiB, exactly these 8 string fields (unknown 
 The site stores the alert under the **authenticated** server id with the validated body as `payload` and a short message
 (`World store corrupt (<backend>): <reason>`). Bodies and secrets are never logged.
 
+`instance_nonce` is compared with the nonce stored from the server's latest heartbeat, but an alert is **never rejected** for a
+mismatch: the game posts `world_db_corrupt` during boot, before that process sends any heartbeat, and then halts. After a restart
+onto a corrupt DB the stored nonce is therefore normally the previous process's, and for a server that never heartbeated it is
+null. The comparison only appends a note to the message:
+
+| stored nonce | message suffix |
+|---|---|
+| equals `instance_nonce` | none |
+| different | ` (instance nonce differs from the last heartbeat; expected when the server halted at boot before heartbeating)` |
+| null (no heartbeat yet) | ` (server had not sent a heartbeat yet)` |
+
 | status | body | when |
 |---|---|---|
 | 201 | `{"ok":true,"id":"<alert id>"}` | stored |

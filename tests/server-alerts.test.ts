@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALERT_ID, alertMessage, ServerAlertRequest } from "../src/lib/server-alerts";
+import { ALERT_ID, alertMessage, nonceRelation, ServerAlertRequest } from "../src/lib/server-alerts";
 
 // Exactly OfficialMessages.CorruptDbAlert from the game (TWAZ-18).
 const alert = {
@@ -52,5 +52,23 @@ describe("ServerAlertRequest", () => {
     expect(alertMessage(ServerAlertRequest.parse({ ...alert, backend: "json", reason: "" }))).toBe("World store corrupt (json)");
     expect(ALERT_ID.test("clx0abc123")).toBe(true);
     expect(ALERT_ID.test("../x")).toBe(false);
+  });
+});
+
+describe("nonceRelation", () => {
+  it("classifies the stored nonce against the reported one", () => {
+    expect(nonceRelation(null, "n".repeat(16))).toBe("no_heartbeat");
+    expect(nonceRelation("n".repeat(16), "n".repeat(16))).toBe("match");
+    expect(nonceRelation("o".repeat(16), "n".repeat(16))).toBe("different");
+  });
+
+  it("appends a note to the message unless the nonce matches", () => {
+    const b = ServerAlertRequest.parse(alert);
+    expect(alertMessage(b, "match")).toBe("World store corrupt (sqlite): database disk image is malformed");
+    expect(alertMessage(b, "different")).toBe(
+      "World store corrupt (sqlite): database disk image is malformed (instance nonce differs from the last heartbeat; expected when the server halted at boot before heartbeating)",
+    );
+    expect(alertMessage(b, "no_heartbeat")).toBe("World store corrupt (sqlite): database disk image is malformed (server had not sent a heartbeat yet)");
+    expect(alertMessage({ ...b, reason: "" }, "no_heartbeat")).toBe("World store corrupt (sqlite) (server had not sent a heartbeat yet)");
   });
 });
