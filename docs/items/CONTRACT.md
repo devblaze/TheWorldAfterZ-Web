@@ -3,7 +3,7 @@
 Status: signed off by Lead for Nick on 2026-12-04 23:43 (Athens). Unity Developer confirmed it against game main 3dfae383
 on 2026-12-04 (TWAZ-104, game PR #180 `docs/items/CONTRACT_ANSWERS.md`); the confirmed rules are in section 11 and are
 applied from PR 2 on. Limits and game rules live in `src/lib/items/schema.ts`, capability names in `src/lib/items/capabilities.ts`.
-Seed: `src/lib/items/seed.v1.json` (68 items). Implementation: PR 1 = models, validation, seed import, server endpoint,
+Seed: `src/lib/items/seed.v1.json` (87 items). Implementation: PR 1 = models, validation, seed import, server endpoint,
 heartbeat fields, owner-only publish/rollback API; PR 2 = draft edit UI and routes; PR 3 = versions/publish/rollback UI.
 
 ## 0. Decisions (Lead, 2026-12-04 23:43)
@@ -31,7 +31,7 @@ Sources read (read-only, API/sparse, no clones):
   **The network sends the item as a `short` index into that list** (`NetItemStack.Item`, `ItemDatabase.ToNet/FromNet`);
   the code comment says "Append new items; don't reorder shipped ones". Saves and loot tables use the string `id`.
 - Builder: `Assets/_Project/Editor/ItemsBuilder.cs` generates the assets (values are set there for new items).
-- Items by category (seed): clothing 21, weapon 8, material 8, tool 7, ammo 5, attachment 5, food 4, medical 4, water 3, throwable 3.
+- Items by category (seed): clothing 22, tool 13, attachment 10, weapon 9, material 8, medical 7, ammo 5, food 5, water 5, throwable 3.
 
 ### 1.2 Field map (ItemDefinition field -> what uses it -> proposed contract field)
 | Game field | Meaning / use | Contract field |
@@ -52,7 +52,7 @@ Sources read (read-only, API/sparse, no clones):
 | `carryBonus` (kg), `slotBonus` | extra carry weight / unlocked main slots while worn (`InventoryComponent.RecomputeLimits`) | `wearable.carryBonusKg`, `wearable.slotBonus` |
 | `containerW`, `containerH` (0 = none, then derived from `slotBonus`: w=min(6,n), h=ceil(n/w)) | worn clothing/backpack grid (`ItemSizeRules.ClothingGridSize`) | `container{w,h}` (explicit; null if none) |
 | `ammoType` | calibre string (ammo items and guns) | `ammoType` |
-| `grantsMod` (flags Suppressor 1, Optic 2, Grip 4, FilterRed 8, FilterGreen 16) | attachment | `grantsMod` |
+| `grantsMod` (flags Suppressor 1, Optic 2, Grip 4, FilterRed 8, FilterGreen 16, plus five more from game d19e76b92: optic_scope, grip_angled, muzzle_brake, weapon_light, mag_extended) | attachment | `grantsMod` |
 | `icon`, `iconColor`, `shortLabel`, `worldModel`, `spawnPrefab`, `wornPart` | art / presentation / prefabs | **not in the catalog** (Unity-owned, keyed by `id`) |
 
 ### 1.3 Other numbers the game keeps outside item assets
@@ -117,7 +117,7 @@ Sources read (read-only, API/sparse, no clones):
   "enabled": true,                     // false = "disabled": id and netIndex stay resolvable; see Q9 for what the game does
   "displayName": "Hiking Backpack",    // string 1..48 (tooltip title wraps beyond that)
   "description": "",                   // string 0..400, "" allowed (never null); line breaks (\n) allowed, no other control characters
-  "category": "clothing",              // weapon|ammo|food|water|medical|material|tool|throwable|clothing|attachment; weapon = the 8 baked weapons only (11)
+  "category": "clothing",              // weapon|ammo|food|water|medical|material|tool|throwable|clothing|attachment; weapon = the 9 baked weapons only (11)
   "weightKg": 1.5,                     // number 0..200, max 3 decimals, per unit
   "stackMax": 1,                       // integer 1..999 (hotbar shows 3 digits)
   "size": { "w": 4, "h": 3 },          // integer 1..12 each; inventory footprint; publish warns above 8 (UI tuned for 6x4)
@@ -133,13 +133,13 @@ Sources read (read-only, API/sparse, no clones):
   },
   "container": { "w": 4, "h": 3, "maxWeightKg": null },  // object | null. Worn grid (backpack/shirt/pants). w,h integer 1..10. maxWeightKg number | null (null = unlimited, today's behaviour). Requires wearable != null.
   "ammoType": null,                    // string 1..16 | null (calibre, e.g. "9mm", ".357")
-  "grantsMod": null,                   // suppressor|optic|grip|filter_red|filter_green | null. Requires category "attachment".
+  "grantsMod": null,                   // suppressor|optic|grip|filter_red|filter_green|optic_scope|grip_angled|muzzle_brake|weapon_light|mag_extended | null. Requires category "attachment".
   "effects": []                        // typed list, see 3.3
 }
 ```
 Nullable rules: every key is always present (no omitted keys); `null` means "game has no value / feature off", never "unknown, guess". Strings are never null except `ammoType`. Objects (`wearable`, `container`) are null or complete. Numbers are JSON numbers (no strings, no NaN/Infinity).
 
-### 3.3 Effects (typed list, discriminated by `type`, at most one entry per type, order irrelevant and sorted by type)
+### 3.3 Effects (typed list, discriminated by `type`, at most one entry per type, order irrelevant and sorted by the `type` string in code point order)
 ```jsonc
 { "type": "food",  "amount": 35 }                       // hunger points restored, 0 < amount <= 100
 { "type": "water", "amount": 40 }                       // hydration: thirst points (also cools), -100 <= amount <= 100, never 0 (see below)
@@ -165,13 +165,13 @@ The game ignores an unknown effect `type` (drops that effect, logs once), so new
 ### 3.6 Canonical hash (pinned; the game recomputes it)
 `hash = sha256_hex(UTF-8 bytes of canonical({schemaVersion, settings, items}))`, `version` and `publishedAt` excluded (a rollback re-publishes the same content with the same hash). Canonical form:
 - object keys sorted by Unicode code point; no whitespace; `null` values kept; `_`-prefixed keys dropped;
-- arrays keep their order: `items` sorted by `netIndex`, each item's `effects` sorted by `type` (the stored form);
+- arrays keep their order: `items` sorted by `netIndex`, each item's `effects` sorted by the `type` string in code point order (the stored form; `heal` before `water`, as the game's seed has `med_saline_bag`);
 - numbers in shortest round-trip form (ECMAScript `Number#toString`, as `JSON.stringify`): integers without `.0` (`25`, not `25.0`), `0.4`, `1.25`;
 - strings as `JSON.stringify` writes them: `"` and `\` escaped, `\n` for a line break, everything else (including non-ASCII) as raw UTF-8. The schema allows no other control characters, so no other escapes occur.
 
 Test vectors (both in `tests/items-rules.test.ts`):
 1. Two items (food with escaped quotes, a line break and non-ASCII; a disabled jacket with nulls): canonical string in the test, `hash = 60afdd493d07abd3c649cbc19efc47eabff1596003555c96be6b2da8d6521a9e`.
-2. The committed seed (68 items, settings 2x2 / 30 / 25 / 18): `hash = d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a`, the same value the game's seed carries at commit `14685039` (Gitea game PR #7, branch `feature/data-driven-items`: `cloth_vest_tactical`, slot `vest`; before that `ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f` at game commit `51e23691`, TWAZ-112, game PR #183: the four hydration defaults in 3.3; before that `ed39051e...`, game PR #180). The integration test checks the served `hash` after a seed import equals it.
+2. The committed seed (87 items, settings 2x2 / 30 / 25 / 18): `hash = 062356206817d4b8e924a4e15898dd2ae9505a94e2f4639ec97650204355f9cb`, the same value the game's seed carries at main `d19e76b92` (Gitea game PR #7: 19 items appended at `netIndex` 68..86, five new `grantsMod` values, `weapon_crowbar`; before that `d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a` (68 items) at game commit `14685039`, Gitea game PR #7, branch `feature/data-driven-items`: `cloth_vest_tactical`, slot `vest`; before that `ee71e95122372e488abc8b8658894d22f06a49c5201a3a2dab4ea56aee7f145f` at game commit `51e23691`, TWAZ-112, game PR #183: the four hydration defaults in 3.3; before that `ed39051e...`, game PR #180). The integration test checks the served `hash` after a seed import equals it.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -206,7 +206,7 @@ Catalog (publish gate, any error blocks publish):
 - unique `id`, unique `netIndex`, `netIndex` set is contiguous 0..N-1 (matches the game's list), `N <= 32767`.
 - no existing `id`/`netIndex` pair changed since the previous published version; no item removed.
 - every wearable `insulationC` <= `settings.maxClothingInsulationC`.
-- category `weapon` exactly for the 8 baked weapons (`weapon_pistol`, `weapon_revolver`, `weapon_shotgun_pump`, `weapon_rifle_hunting`, `weapon_ak`, `weapon_knife`, `weapon_bat`, `weapon_axe`).
+- category `weapon` exactly for the 9 baked weapons (`weapon_pistol`, `weapon_revolver`, `weapon_shotgun_pump`, `weapon_rifle_hunting`, `weapon_ak`, `weapon_knife`, `weapon_bat`, `weapon_axe` at `netIndex` 0..7, and `weapon_crowbar` at 85). Admins cannot create weapons.
 - `durabilityMax == 1000` for `tool_flashlight_penlight`, `tool_flashlight_standard`, `tool_flashlight_tactical` and `cloth_nvg` (battery drain uses the constant 1000 units until the game reads the definition).
 - payload <= 1 MiB.
 Concurrency: edit forms carry `expectedRev`; a stale save gets 409 with the current values (optimistic lock, plus `FOR UPDATE` on the item row in the transaction).
@@ -301,7 +301,7 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 
 - Pages (guarded `requireAdminPage()`, site admins; Q for Lead: should Publish/Rollback be owner-only?): `/admin/items` (table: search, category/enabled filter, columns id, name, category, size, weight, stack, effects summary, unpublished flag), `/admin/items/new`, `/admin/items/[id]` (form by section: Basics, Inventory, Durability, Effects, Wearable and container, Water/wetness; plus history from `ItemRevision`), `/admin/items/versions` (published versions, diff vs previous, Publish, Rollback, per-server "applied version").
 - Routes (guarded `adminOrNull()`, one POST per action like the existing admin routes): `POST /api/admin/items` (create), `POST /api/admin/items/[id]` (update with `expectedRev`), `POST /api/admin/items/[id]/disable` and `/enable`, `POST /api/admin/items/publish`, `POST /api/admin/items/rollback`.
-- Seed: the repo ships `src/lib/items/seed.v1.json` (bundled with the app; `_`-prefixed provenance keys such as `_source` are dropped on import, the source repo/commit go into the audit meta). One-time import: owner-only `POST /api/admin/items/seed` (no body) or `npm run items:seed` (`--check` validates only; dev/ops, needs tsx). It creates the 68 items and published version 1 only if the catalog is empty (409 `catalog_not_empty` otherwise), audited as `CATALOG_SEEDED`.
+- Seed: the repo ships `src/lib/items/seed.v1.json` (bundled with the app; `_`-prefixed provenance keys such as `_source` are dropped on import, the source repo/commit go into the audit meta). One-time import: owner-only `POST /api/admin/items/seed` (no body) or `npm run items:seed` (`--check` validates only; dev/ops, needs tsx). It creates the 87 items and published version 1 only if the catalog is empty (409 `catalog_not_empty` otherwise), audited as `CATALOG_SEEDED`.
 - PR 1 API (JSON bodies, JSON responses, `forbidden` 403 for non-owners): `POST /api/admin/items/publish` `{note?}` -> `{ok, version, hash, itemCount, warnings}`, 409 `no_changes`/`empty_catalog`, 422 `{error:"invalid_catalog", errors, warnings}`; `POST /api/admin/items/rollback` `{version, note?}` -> `{ok, version, hash, restoredFrom, warnings}`, 404 `not_found`, 409 `no_changes`. Rollback publishes the old content as a NEW version, keeps items added later (disabled), and resets the draft to the restored content (`rollback` revisions).
 - PR 3 confirm guards: `POST /api/admin/items/publish` accepts an optional `expectedDraftHash` (the draft hash the publish page previewed); a different current draft answers 409 `draft_changed`. `POST /api/admin/items/rollback` accepts an optional `expectedLatest` (the live version the dialog showed); a newer live version answers 409 `version_changed`. (Both are now required, see the next bullet.)
 - Confirm fields are **required** (400 `invalid input` if missing or wrong; the check runs after the owner check, so non-owners still get 403): `publish` needs `expectedDraftHash`; `rollback` needs `version`, `confirmVersion` (must equal `version`, the typed confirmation) and `expectedLatest`; `seed` needs `{"confirm":"SEED"}`. Save-and-publish (`publish:true` on an item save) is unchanged: it saves and publishes in one transaction.
@@ -314,8 +314,9 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 - 67 items, in `ItemDatabase.asset` order (`netIndex` 0..66), generated from the committed `.asset` files at game main `3dfae3834303edace02a7931dfb8f54fc6dc898a`, each item with a `_source` path.
 - Source: `Assets/_Project/Data/Items/ItemDatabase.asset` (order), `Assets/_Project/Data/Items/*.asset` (66 definitions) and `Assets/_Project/Data/Weapon_Pistol.asset` (netIndex 0).
 - `cloth_vest_tactical` (`netIndex` 67, slot `vest`) was added to match game commit `14685039` (Gitea game PR #7), so the seed now has 68 items (`netIndex` 0..67). If the published catalog lacks `cloth_vest_tactical`, the game server rejects it as `item_removed`.
+- 19 items (`netIndex` 68..86: `att_optic_scope` .. `cloth_backpack_tactical`, including the baked weapon `weapon_crowbar` at 85, `Assets/_Project/Data/Items/Weapon_weapon_crowbar.asset`) were appended, copied exactly from the game's `docs/items/item-definitions.seed.json` at main `d19e76b921f0fe23fdfc903a51ff02aaefae090e` (Gitea game PR #7), so the seed now has 87 items (`netIndex` 0..86). They carry no `_source`.
 - Checked against the section 5 rules with a script: 0 violations (all ids/netIndex unique and contiguous, every non-hands-only item fits some container grid).
-- Never invented: `waterproofing`, `wetnessAbsorption` (all 21 wearables) and `container.maxWeightKg` (all containers) are null. Weapon combat stats and art/presentation fields are not in the seed.
+- Never invented: `waterproofing`, `wetnessAbsorption` (all 22 wearables) and `container.maxWeightKg` (all containers) are null. Weapon combat stats and art/presentation fields are not in the seed.
 - PR 2: 15 descriptions replaced with game PR #180's `docs/items/item-definitions.seed.json` (YAML line wraps and quotes fixed; diffed: only those 15 `description` values differ), and `settings.baseCarryKg` 25 / `baseSlots` 18 from the player prefab.
 - TWAZ-112: `water` effects added to `food_canned` (+10), `food_canned_large` (+15), `food_meat_raw` (+4) and `food_jerky` (-5) to match game commit `51e23691` (PR #183).
 - Mapping notes for the importer are in the seed's `_mapping`.
@@ -336,7 +337,7 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 10. Limits: max grid dimension the UI supports (I propose item 1..12, container 1..10), max `stackMax` (propose 9999; `NetItemStack.Count` is a short), `displayName` length. Say if any is too loose.
 11. Failure behavior: confirm fallback order (last good cached payload on disk, then baked ScriptableObject defaults), validation of the payload on the game side, never crash, and where the cache file lives. Are you OK adding optional `items_version` to the heartbeat body and reading `itemsVersion` from the heartbeat response?
 12. Forward compatibility: must the game ignore unknown `effects[].type`, unknown item keys and unknown `category`/`grantsMod` strings (log once, skip the item or field), and reject a higher `schemaVersion`?
-13. Authority on conflict: for an id present in both baked assets and the catalog, does the catalog override only the contract fields (and the rest, art/combat, stay baked)? For an id in assets but missing from the catalog, keep baked values? (The seed covers all 68 today.)
+13. Authority on conflict: for an id present in both baked assets and the catalog, does the catalog override only the contract fields (and the rest, art/combat, stay baked)? For an id in assets but missing from the catalog, keep baked values? (The seed covers all 87 today.)
 
 ## 10. Lead / Nick questions (answered 2026-12-04 23:43, see section 0)
 - Site admins or owner only for Publish/Rollback and Seed import?
@@ -349,7 +350,7 @@ Publish transaction: lock a catalog row, validate the whole draft, build the pay
 Full text: game PR #180 `docs/items/CONTRACT_ANSWERS.md`. The 9 PR 1 assumptions are confirmed; changes applied:
 - `netIndex`: int16, append-only, allocated max+1 <= 32766, contiguous 0..N-1. Unchanged from PR 1 (now with a `catalog_full` error).
 - Limits: `stackMax` 1..999 (was 9999), `displayName` 1..48 (was 64), `weightKg` 0..200 (was 1000), effect amounts <= 100 (was 1000), bleed levels 1..3 (was 5), size warn above 8. Settings ranges as in 3.4.
-- Publish checks: no warmth effect on clothing; torches and NVG keep `durabilityMax == 1000`; category `weapon` is fixed to the 8 baked weapons; weapons edit only size, weight, stack, durability and ammoType.
+- Publish checks: no warmth effect on clothing; torches and NVG keep `durabilityMax == 1000`; category `weapon` is fixed to the 9 baked weapons; weapons edit only size, weight, stack, durability and ammoType.
 - `baseSlots` and `slotBonus` are read-only (legacy flat inventory). Seed settings `baseCarryKg` 25, `baseSlots` 18.
 - `wetnessAbsorption` >= 0 accepted, ignored by the game in v1. Waterproofing: worn coverage-weighted `W = 0.40 body + 0.30 legs + 0.15 head + 0.15 feet`, scales weather soak only.
 - Hash pinned (3.6) with test vectors; the PR 1 hash function already produced these bytes except for a description containing a tab or CR (the seed hash is the same `ed39051e...`); PR 2 makes the rule explicit (code-point key order, `_` keys dropped, items sorted by netIndex) and forbids control characters other than `\n` in descriptions so the C# escaping matches.

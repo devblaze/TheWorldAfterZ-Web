@@ -51,6 +51,9 @@ describe("item fields validation", () => {
   it("enforces the cross-field rules", () => {
     expect(issues(ItemFields.safeParse({ ...base, wearable: null }))).toContain("container");
     expect(issues(ItemFields.safeParse({ ...base, grantsMod: "optic" }))).toContain("grantsMod");
+    const att = { ...base, category: "attachment", size: { w: 1, h: 1 }, wearable: null, container: null };
+    for (const mod of ["optic_scope", "grip_angled", "muzzle_brake", "weapon_light", "mag_extended"]) expect(ItemFields.safeParse({ ...att, grantsMod: mod }).success).toBe(true);
+    expect(issues(ItemFields.safeParse({ ...att, grantsMod: "laser" }))).toContain("grantsMod");
     expect(issues(ItemFields.safeParse({ ...base, effects: [{ type: "food", amount: 5 }] }))).toContain("effects");
     const food = { ...base, category: "food", wearable: null, container: null };
     expect(ItemFields.safeParse({ ...food, effects: [{ type: "food", amount: 5 }, { type: "food", amount: 6 }] }).success).toBe(false);
@@ -122,16 +125,19 @@ describe("catalog publish gate", () => {
 });
 
 describe("seed.v1.json", () => {
-  it("is the 68 game items in ItemDatabase order and passes the publish gate", () => {
+  it("is the 87 game items in ItemDatabase order and passes the publish gate", () => {
     const r = parseSeed(seed as SeedFile);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.payload.items).toHaveLength(68);
-    expect(r.payload.items.map((i) => i.netIndex)).toEqual([...Array(68).keys()]);
+    expect(r.payload.items).toHaveLength(87);
+    expect(r.payload.items.map((i) => i.netIndex)).toEqual([...Array(87).keys()]);
     expect(r.payload.items[0].id).toBe("weapon_pistol");
     expect(r.payload.items[67]).toMatchObject({ id: "cloth_vest_tactical", netIndex: 67, wearable: { slot: "vest", insulationC: 1 }, container: { w: 4, h: 2, maxWeightKg: null } });
+    expect(r.payload.items[68]).toMatchObject({ id: "att_optic_scope", category: "attachment", grantsMod: "optic_scope" });
+    expect(r.payload.items[85]).toMatchObject({ id: "weapon_crowbar", netIndex: 85, category: "weapon" });
+    expect(r.payload.items[86].id).toBe("cloth_backpack_tactical");
     expect(checkCatalog(r.payload, null).errors).toEqual([]);
-    expect(catalogHash(r.payload)).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a"); // game 14685039 (Gitea PR #7)
+    expect(catalogHash(r.payload)).toBe("062356206817d4b8e924a4e15898dd2ae9505a94e2f4639ec97650204355f9cb"); // game d19e76b92 (Gitea PR #7)
     expect(r.payload.items.find((i) => i.id === "cloth_backpack_large")).toMatchObject({ container: { w: 4, h: 3, maxWeightKg: null }, wearable: { carryBonusKg: 25, waterproofing: null } });
     expect(JSON.stringify(r.payload)).not.toContain("_source");
     expect(CatalogSettings.parse(r.payload.settings)).toEqual({ barePockets: { w: 2, h: 2 }, maxClothingInsulationC: 30, baseCarryKg: 25, baseSlots: 18 });

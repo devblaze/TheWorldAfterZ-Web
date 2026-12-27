@@ -37,8 +37,8 @@ describe("canonical catalog hash (test vectors for the game)", () => {
     expect(catalogHash(vector)).toBe("60afdd493d07abd3c649cbc19efc47eabff1596003555c96be6b2da8d6521a9e");
   });
 
-  it("vector 2: the committed seed hashes to the value the game computed at 14685039 (Gitea PR #7, vest slot)", () => {
-    expect(catalogHash(seeded())).toBe("d88460bd67fcb1aea4c801b01c0469af9817566657798467abe6e1dd7953253a");
+  it("vector 2: the committed seed hashes to the value the game computed at d19e76b92 (Gitea PR #7, 87 items)", () => {
+    expect(catalogHash(seeded())).toBe("062356206817d4b8e924a4e15898dd2ae9505a94e2f4639ec97650204355f9cb");
   });
 
   it("sorts items by netIndex, drops _ keys, ignores version/publishedAt, sorts keys by code point", () => {
@@ -118,10 +118,11 @@ describe("limits confirmed by Unity", () => {
 });
 
 describe("game rules (publish gate and edit locks)", () => {
-  it("the seed has exactly the 8 baked weapons at netIndex 0..7 and the 4 battery items at 1000", () => {
+  it("the seed has exactly the 9 baked weapons at netIndex 0..7 and 85 and the 4 battery items at 1000", () => {
     const p = seeded();
     expect(p.items.filter((i) => i.category === "weapon").map((i) => i.id)).toEqual([...BAKED_WEAPONS]);
-    expect(p.items.slice(0, 8).map((i) => i.id)).toEqual([...BAKED_WEAPONS]);
+    expect(p.items.slice(0, 8).map((i) => i.id)).toEqual(BAKED_WEAPONS.slice(0, 8));
+    expect(byId(p, "weapon_crowbar").netIndex).toBe(85);
     for (const id of BATTERY_ITEMS) expect(byId(p, id).durabilityMax).toBe(1000);
     expect(checkCatalog(p, null).errors).toEqual([]);
   });
@@ -139,6 +140,14 @@ describe("game rules (publish gate and edit locks)", () => {
     const tool = p.items.find((i) => i.category === "tool" && !i.wearable && !i.container)!;
     const asWeapon = { ...p, items: p.items.map((i) => (i.id === tool.id ? { ...i, category: "weapon" as const } : i)) };
     expect(checkCatalog(asWeapon, p).errors.join()).toMatch(new RegExp(`${tool.id}: category weapon is reserved`));
+  });
+
+  it("publish gate: weapon_crowbar (baked, netIndex 85) passes as a weapon and cannot leave the category", () => {
+    const p = seeded();
+    expect(byId(p, "weapon_crowbar").category).toBe("weapon");
+    expect(checkCatalog(p, p).errors.join()).not.toMatch(/weapon_crowbar/);
+    const notWeapon = { ...p, items: p.items.map((i) => (i.id === "weapon_crowbar" ? { ...i, category: "tool" as const, ammoType: null } : i)) };
+    expect(checkCatalog(notWeapon, p).errors.join()).toMatch(/weapon_crowbar: category weapon is reserved/);
   });
 
   it("no warmth effect on clothing (insulation lives in wearable.insulationC)", () => {
