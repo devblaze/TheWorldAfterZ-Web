@@ -114,6 +114,26 @@ describe("POST /api/servers/alerts", () => {
     expect(await alertCount(s.id)).toBe(SERVER_LIMITS.alerts.limit);
   });
 
+  // The limiter uses fixed windows; freeze Date mid-window so the run can't straddle a reset.
+  // Only Date is faked, so Prisma and async I/O keep real timers.
+  it("rate limits are independent per server: A exhausted, B still accepted", async () => {
+    const a = await makeServer();
+    const b = await makeServer();
+    const { windowMs, limit } = SERVER_LIMITS.alerts;
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now - (now % windowMs) + windowMs / 2);
+    try {
+      for (let i = 0; i < limit; i++) expect((await send(a, alertBody(a.id))).status).toBe(201);
+      await expectError(await send(a, alertBody(a.id)), 429, "rate_limited");
+      expect((await send(b, alertBody(b.id))).status).toBe(201);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await alertCount(a.id)).toBe(limit);
+    expect(await alertCount(b.id)).toBe(1);
+  });
+
   it("405 for other methods", async () => {
     expect((await alertsRoute.GET()).status).toBe(405);
   });
@@ -126,13 +146,43 @@ describe("POST /api/servers/alerts", () => {
     const { ok, id } = await res.json();
     expect(ok).toBe(true);
     const row = await prisma.serverAlert.findUniqueOrThrow({ where: { id } });
-    expect(row).toMatchObject({ serverId: s.id, code: "world_db_corrupt", severity: "critical", message: "World store corrupt (json): <script>x</script>", acknowledgedAt: null, acknowledgedById: null });
+    expect(row).toMatchObject({ serverId: s.id, code: "world_db_corrupt", severity: "critical", message: "World store corrupt (json): <script>x</script> (server had not sent a heartbeat yet)", acknowledgedAt: null, acknowledgedById: null });
     expect(row.payload).toEqual(body);
 
     const listed = (await listAlerts(prisma)).find((a) => a.id === id);
     expect(listed).toMatchObject({ serverId: s.id, server: { name: expect.stringContaining(run) }, payload: body, acknowledgedBy: null });
     expect((await listAlerts(prisma, { unacknowledgedOnly: true })).some((a) => a.id === id)).toBe(true);
     expect(await unacknowledgedAlertCount(prisma)).toBeGreaterThan(0);
+  });
+});
+
+describe("POST /api/servers/alerts: instance nonce vs. the last heartbeat (noted, never rejected)", () => {
+  const base = "World store corrupt (sqlite): database disk image is malformed";
+  const nonce = () => randomBytes(16).toString("hex");
+  const storedMessage = async (s: { id: string; secret: string }, instanceNonce: string) => {
+    const res = await send(s, alertBody(s.id, { instance_nonce: instanceNonce }));
+    expect(res.status).toBe(201);
+    const { ok, id } = await res.json();
+    expect(ok).toBe(true);
+    return (await prisma.serverAlert.findUniqueOrThrow({ where: { id } })).message;
+  };
+
+  it("no stored nonce (never heartbeated): 201 and the message notes it", async () => {
+    const s = await makeServer({ instanceNonce: null });
+    expect(await storedMessage(s, nonce())).toBe(`${base} (server had not sent a heartbeat yet)`);
+  });
+
+  it("stored nonce equals the alert's: 201 and a plain message", async () => {
+    const n = nonce();
+    const s = await makeServer({ instanceNonce: n });
+    expect(await storedMessage(s, n)).toBe(base);
+  });
+
+  it("stored nonce differs (restarted onto a corrupt DB before heartbeating): 201, not rejected, message notes it", async () => {
+    const s = await makeServer({ instanceNonce: nonce() });
+    expect(await storedMessage(s, nonce())).toBe(
+      `${base} (instance nonce differs from the last heartbeat; expected when the server halted at boot before heartbeating)`,
+    );
   });
 });
 
